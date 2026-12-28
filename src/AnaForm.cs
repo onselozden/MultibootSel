@@ -15,12 +15,12 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("MultibootSel")]
 [assembly: AssemblyCompany("Önsel Özden")]
 [assembly: AssemblyCopyright("Hazırlayan: Önsel Özden © 2026")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 static class Program
 {
-    public const string Surum = "1.0";
+    public const string Surum = "1.0.1";
     public static Mutex Tek;
     [STAThread]
     static void Main(string[] a)
@@ -269,7 +269,7 @@ class AnaForm : Form
             var g = Ayni(l, guFl); bool deg = (g == null) != (guFl == null) || g == null;
             guFl = g ?? l.Find(delegate(FlashKaynak f) { return f.Sorun == null; });
             if (deg && acikSayfa == 3) Karsilastir();
-        }, delegate(string h) { Durum(alBilgi, h, 4); });
+        }, delegate(string h) { alAd.Text = "Flash'lar okunamadı"; Durum(alBilgi, h, 4); });
     }
     static FlashKaynak Ayni(List<FlashKaynak> l, FlashKaynak e)
     {
@@ -305,7 +305,7 @@ class AnaForm : Form
         alListe.Degisti += delegate { AlYaz(); };
         alToplam = Koy(p, new Yazi("", 16f, true, 0), 0, 600, 560, 32);
         alAlt = Koy(p, new Yazi("", 9.5f, false, 1), 1, 634, 600, 24);
-        alBas = Koy(p, new Dugme("Kalıp al", 0), GEN - 170, 606, 170, 50);
+        alBas = Koy(p, new Dugme("Kalıp al", 0), GEN - 170, 606, 170, 50); alBas.Enabled = false;
         alBas.Click += delegate { AlBasla(); };
     }
 
