@@ -304,8 +304,7 @@ class Kalip : IDisposable
         try
         {
             k.Y = Yerlesim.KaliptanOku(k.sd.Disk);
-            long tail = k.Y.KuyrukBoyu();
-            k.birim = Birim.Bekle(k.sd.Disk.No, (long)k.Y.Uyarla(k.sd.Disk.Boyut, tail).Ana.Bas * 512, 30);
+            k.birim = Birim.Bekle(k.sd.Disk.No, (long)k.Y.KalipDuzeni(k.sd.Disk.Boyut).Ana.Bas * 512, 30);
             if (k.birim == null) throw new MbsHata("Kalıbın içindeki bölüm Windows'ta görünmedi.");
             k.Harf = k.birim.HarfVer(0);
             string et;
@@ -391,6 +390,7 @@ static class Motor
         il.Toplam = veri;
         var y = Yerlesim.Oku(k.Disk, true);
         y.Etiket = k.Etiket;
+        foreach (var b in y.Bolumler) Kayit.Yaz("Bölüm " + b.Sira + ": tür=" + b.Tur.ToString("X2") + " baş=" + b.Bas + " adet=" + b.Adet + (b.Aktif ? " aktif" : "") + (b.Ana ? " ana" : ""));
         long tail = y.KuyrukBoyu();
         long boyut = Math.Max(k.Disk.Boyut, Math.Max(gerek * 3 / 2, 16L << 30)) + tail;
         boyut = (boyut + (1 << 20) - 1) / (1 << 20) * (1 << 20);
@@ -401,7 +401,6 @@ static class Motor
     // Yeni kalıbı ".yarim" adıyla hazırlar, her şey tamamsa asıl adına çevirir. Yarım kalırsa eski kalıba dokunulmaz.
     static void KalipYaz(Yerlesim y, string kaynak, Dugum agac, long boyut, string hedef, Ilerleme il, Action degistirmeden)
     {
-        long tail = y.KuyrukBoyu();
         string gecici = hedef + ".yarim";
         if (File.Exists(gecici)) File.Delete(gecici);
         SanalDisk sd = null;
@@ -411,7 +410,7 @@ static class Motor
             il.Asama = "Kalıp dosyası hazırlanıyor";
             sd = SanalDisk.Olustur(gecici, boyut);
             string harf;
-            var birim = DiskIsi.Kur(sd.Disk, y, y.Uyarla(boyut, tail), DiskIsi.YeniImza(), true, out harf);
+            var birim = DiskIsi.Kur(sd.Disk, y, y.KalipDuzeni(boyut), DiskIsi.YeniImza(), true, out harf);
             il.Asama = "Dosyalar kalıba alınıyor";
             Dosya.AgacKopyala(kaynak, agac, harf, il);
             il.Asama = "Kontrol ediliyor"; il.Dosya = "";

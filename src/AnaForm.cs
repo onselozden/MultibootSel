@@ -15,12 +15,12 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("MultibootSel")]
 [assembly: AssemblyCompany("Önsel Özden")]
 [assembly: AssemblyCopyright("Hazırlayan: Önsel Özden © 2026")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
+[assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyFileVersion("1.0.2.0")]
 
 static class Program
 {
-    public const string Surum = "1.0.1";
+    public const string Surum = "1.0.2";
     public static Mutex Tek;
     [STAThread]
     static void Main(string[] a)

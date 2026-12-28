@@ -444,6 +444,17 @@ class Yerlesim
         return y;
     }
 
+    // Kalıbın (VHDX) içindeki düzen. Windows sanal diskte 4 KB'a hizalı olmayan bölümü biçimlendirmez,
+    // flash'ın bölümü 63. sektörden başlıyorsa kalıpta hizalı yere alınır. Asıl yer bilgisi kalıbın kuyruğunda durur.
+    public Yerlesim KalipDuzeni(long diskBoyut)
+    {
+        uint asil = Ana.Bas;
+        if (asil % 8 == 0) return Uyarla(diskBoyut, KuyrukBoyu());
+        long kuyruk = KuyrukBoyu();
+        try { Ana.Bas = (asil + 2047) / 2048 * 2048; var y = Uyarla(diskBoyut, kuyruk); y.Ana.Chs = new byte[] { 0xFE, 0xFF, 0xFF }; return y; }
+        finally { Ana.Bas = asil; }
+    }
+
     public byte[] MbrYap(uint imza)
     {
         var m = (byte[])Mbr.Clone();
@@ -613,14 +624,18 @@ static class DiskIsi
     {
         etiket = etiket.Replace("\"", "");
         if (etiket.Length > 32) etiket = etiket.Substring(0, 32);
-        string cikti;
-        int kod = Calistir(Path.Combine(Environment.SystemDirectory, "format.com"),
-            harf.Substring(0, 2) + " /FS:NTFS /Q /A:4096 /V:MULTIBOOT /X /Y", "\r\n\r\n", 900, out cikti);
         string e;
-        string fs = b.DosyaSistemi(out e);
-        Kayit.Yaz("format.com kod " + kod + ", fs=" + fs);
-        if (kod == 0 && fs == "NTFS") { W.SetVolumeLabelW(harf, etiket); return; }
-        Kayit.Yaz(cikti);
+        // 63. sektörden başlayan bölümü bazı (TRIM destekli) diskler 4 KB kümeyle kabul etmez, o zaman 512 ile denenir
+        foreach (int kume in b.Baslangic % 4096 == 0 ? new[] { 4096 } : new[] { 4096, 512 })
+        {
+            string cikti;
+            int kod = Calistir(Path.Combine(Environment.SystemDirectory, "format.com"),
+                harf.Substring(0, 2) + " /FS:NTFS /Q /A:" + kume + " /V:MULTIBOOT /X /Y", "\r\n\r\n", 900, out cikti);
+            string fs = b.DosyaSistemi(out e);
+            Kayit.Yaz("format.com kod " + kod + ", fs=" + fs + ", küme=" + kume + ", başlangıç=" + b.Baslangic / 512);
+            if (kod == 0 && fs == "NTFS") { W.SetVolumeLabelW(harf, etiket); return; }
+            Kayit.Yaz(cikti);
+        }
         try
         {
             using (var ara = new System.Management.ManagementObjectSearcher("SELECT * FROM Win32_Volume"))
@@ -632,7 +647,7 @@ static class DiskIsi
                     }
         }
         catch (Exception ex) { Kayit.Yaz("WMI Format hata: " + ex.Message); }
-        if (b.DosyaSistemi(out e) != "NTFS") throw new MbsHata("Büyük bölüm biçimlendirilemedi. Flash bozuk ya da başka bir program kullanıyor olabilir.");
+        if (b.DosyaSistemi(out e) != "NTFS") throw new MbsHata("Büyük bölüm biçimlendirilemedi. Ayrıntı kayıt dosyasında.");
         W.SetVolumeLabelW(harf, etiket);
     }
 

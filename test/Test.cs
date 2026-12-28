@@ -10,11 +10,11 @@ static class Test
     static int Main(string[] a)
     {
         Kayit.Ekrana = true;
-        try { Calis(a[0]); } catch (Exception e) { Console.WriteLine(e); hata++; }
+        try { Console.WriteLine("##### 2048 #####"); Calis(a[0], false); Console.WriteLine("##### 63 #####"); Calis(a[0], true); } catch (Exception e) { Console.WriteLine(e); hata++; }
         Console.WriteLine(hata == 0 ? "TAMAMI GEÇTİ" : hata + " HATA");
         return hata == 0 ? 0 : 1;
     }
-    static void Calis(string kl)
+    static void Calis(string kl, bool eski)
     {
         string kalip = Path.Combine(kl, "Çok Kalıp 7.3.vhdx");
         Yerlesim ky; string srcHarf;
@@ -25,6 +25,21 @@ static class Test
             Bak(f.Sorun == null, "kaynak flash okundu " + f.Sorun + " harf=" + f.Harf + " etiket=" + f.Etiket);
             srcHarf = f.Harf;
             ky = Yerlesim.Oku(src.Disk, true);
+            SanalDisk e63 = null;
+            if (eski)
+            {
+                // Eski usul: büyük bölüm 63. sektörden başlar
+                foreach (var x in Directory.GetFiles(kl, "bos.vhdx")) File.Delete(x);
+                e63 = SanalDisk.Olustur(Path.Combine(kl, "e63.vhdx"), 6L << 30);
+                ky.Etiket = f.Etiket; ky.Ana.Bas = 63; Array.Resize(ref ky.Bosluk, 62 * 512);
+                string h63; var b63 = DiskIsi.Kur(e63.Disk, ky, ky.Uyarla(e63.Disk.Boyut, 1 << 20), ky.Imza ^ 0x55, false, out h63);
+                Dosya.AgacKopyala(srcHarf, Dosya.Tara(srcHarf, null, null), h63, new Ilerleme());
+                b63.Bosalt();
+                f = FlashKaynak.Al(e63.Disk); srcHarf = f.Harf; ky = Yerlesim.Oku(e63.Disk, true);
+                Bak(f.Sorun == null && ky.Ana.Bas == 63, "63'ten başlayan kaynak " + f.Sorun);
+            }
+            using (e63)
+            {
             var h = new List<string>();
             var ag = Dosya.Tara(f.Harf, null, h);
             foreach (var x in h) Console.WriteLine("    tarama: " + x);
@@ -85,6 +100,7 @@ static class Test
                     try { Motor.SigarMi(k.Y, ka, new DiskBilgi { Boyut = 300 << 20, Sektor = 512 }); Bak(false, "sığmama"); } catch (MbsHata e) { Bak(true, e.Message); }
                 }
             }
+        }
         }
         using (var k = Kalip.Ac(kalip)) { Dosya.Sil(k.Harf + "sources"); Bak(!Directory.Exists(k.Harf + "sources"), "kalıptan klasör silindi"); }
         Console.WriteLine("    küçült: " + Motor.Kucult(kalip, new Ilerleme()));
