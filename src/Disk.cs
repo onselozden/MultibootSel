@@ -67,6 +67,8 @@ static class W
     public static extern bool GetVolumeInformationW(string kok, StringBuilder etiket, int en, IntPtr seri, IntPtr maks, IntPtr bayrak, StringBuilder fs, int fn);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     public static extern bool GetDiskFreeSpaceExW(string yol, out long bos, out long toplam, out long topBos);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    public static extern bool SetVolumeLabelW(string kok, string etiket);
     [DllImport("kernel32.dll")]
     public static extern uint GetLogicalDrives();
 
@@ -615,11 +617,11 @@ static class DiskIsi
         if (etiket.Length > 32) etiket = etiket.Substring(0, 32);
         string cikti;
         int kod = Calistir(Path.Combine(Environment.SystemDirectory, "format.com"),
-            harf.Substring(0, 2) + " /FS:NTFS /Q /A:4096 /V:\"" + etiket + "\" /X /Y", "\r\n\r\n", 900, out cikti);
+            harf.Substring(0, 2) + " /FS:NTFS /Q /A:4096 /V:MULTIBOOT /X /Y", "\r\n\r\n", 900, out cikti);
         string e;
         string fs = b.DosyaSistemi(out e);
         Kayit.Yaz("format.com kod " + kod + ", fs=" + fs);
-        if (kod == 0 && fs == "NTFS") return;
+        if (kod == 0 && fs == "NTFS") { W.SetVolumeLabelW(harf, etiket); return; }
         Kayit.Yaz(cikti);
         try
         {
@@ -627,12 +629,13 @@ static class DiskIsi
                 foreach (System.Management.ManagementObject o in ara.Get())
                     if (string.Equals((string)o["DeviceID"], b.Guid, StringComparison.OrdinalIgnoreCase))
                     {
-                        object r = o.InvokeMethod("Format", new object[] { "NTFS", true, 4096u, etiket, false });
+                        object r = o.InvokeMethod("Format", new object[] { "NTFS", true, 4096u, "MULTIBOOT", false });
                         Kayit.Yaz("WMI Format: " + r);
                     }
         }
         catch (Exception ex) { Kayit.Yaz("WMI Format hata: " + ex.Message); }
         if (b.DosyaSistemi(out e) != "NTFS") throw new MbsHata("Büyük bölüm biçimlendirilemedi. Flash bozuk ya da başka bir program kullanıyor olabilir.");
+        W.SetVolumeLabelW(harf, etiket);
     }
 
     // Kaynağın NTFS açılış kodunu ve seri numarasını yeni bölüme geçirir (boyut bilgileri yeninin kalır)

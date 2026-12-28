@@ -595,6 +595,13 @@ static class Motor
         Kalip.YerUygun(yol);
         long once = new FileInfo(yol).Length;
         il.Asama = "Kalıp küçültülüyor";
+        // Önce silinen yerleri sanal diske bildir (TRIM), sonra dosyayı küçült
+        using (var k = Kalip.Ac(yol))
+        {
+            string c;
+            int kod = DiskIsi.Calistir(Path.Combine(Environment.SystemDirectory, "defrag.exe"), k.Harf.Substring(0, 2) + " /L", null, 1800, out c);
+            Kayit.Yaz("defrag /L kod " + kod);
+        }
         SanalDisk.Kucult(yol);
         long sonra = new FileInfo(yol).Length;
         return Yaz.Boyut(once) + " → " + Yaz.Boyut(sonra);
