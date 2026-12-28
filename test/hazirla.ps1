@@ -29,7 +29,7 @@ function D($y,$mb){$f=[IO.File]::Create($y);for($i=0;$i -lt $mb;$i++){$r.NextByt
 D S:\sources\install.wim 700; D S:\boot\boot.wim 90; D S:\Dosbil11PE.wim 40; D S:\SDI\surucu.7z 200
 "<x/>" | Set-Content S:\autounattend.xml; "a" | Set-Content "S:\Araçlar\ğüşİöç\dosya ı.txt"
 $u='S:\Araçlar\'+('uzunklasor'*8)+'\'+('uzunklasor'*8)+'\'+('uzunklasor'*8); [IO.Directory]::CreateDirectory("\\?\$u")|Out-Null; [IO.File]::WriteAllText("\\?\$u\son.txt","uzun")
-takeown /f S:\bootmgr /a; icacls S:\bootmgr /grant '*S-1-5-32-544:F'; attrib +h +s +r S:\bootmgr; (Get-Item S:\boot).Attributes='Hidden,System'; (Get-Item S:\boot\boot.wim).Attributes='ReadOnly'
+takeown /f S:\bootmgr /a; icacls S:\bootmgr /grant '*S-1-5-32-544:F'; attrib +h +s +r S:\bootmgr; attrib +h +s S:\boot; attrib +r S:\boot\boot.wim
 # MBR ile ilk bölüm arasına GRUB benzeri veri
 $n=(Get-Partition -DriveLetter S).DiskNumber
 $f=New-Object IO.FileStream("\\.\PhysicalDrive$n",'Open','ReadWrite','ReadWrite'); $g=New-Object byte[] (32KB); $r.NextBytes($g); $f.Position=512; $f.Write($g,0,$g.Length); $f.Flush(); $f.Close()
