@@ -1,17 +1,17 @@
 import subprocess, sys, time, os, io, base64, shutil
 from PIL import Image, ImageGrab
-k = os.path.join(os.environ['RUNNER_TEMP'], 'mbs'); q = r'C:\Program Files\qemu'
+k = os.getcwd() if sys.argv[1] == 'qemu' else os.path.join(os.environ['RUNNER_TEMP'], 'mbs')
 def bas(ad, im, w, h):
     b = io.BytesIO(); im.convert('RGB').resize((w, h)).quantize(24).save(b, 'PNG', optimize=True)
     s = base64.b64encode(b.getvalue()).decode()
     for i in range(0, len(s), 3000): print('RESIM', ad, i // 3000, s[i:i+3000], flush=True)
 if sys.argv[1] == 'qemu':
     for m in ('legacy', 'uefi'):
-        shutil.copy(os.path.join(q, 'share', 'edk2-i386-vars.fd'), os.path.join(k, 'vars.fd'))
-        a = [os.path.join(q, 'qemu-system-x86_64.exe'), '-machine', 'q35', '-m', '1024', '-display', 'none', '-monitor', 'stdio', '-net', 'none', '-snapshot',
+        shutil.copy('/usr/share/OVMF/OVMF_VARS_4M.fd', 'vars.fd')
+        a = ['qemu-system-x86_64', '-machine', 'q35', '-m', '1024', '-display', 'none', '-monitor', 'stdio', '-net', 'none', '-snapshot',
              '-drive', 'if=none,id=d,format=vhdx,file=' + os.path.join(k, 'gpt.vhdx'), '-device', 'qemu-xhci', '-device', 'usb-storage,drive=d,bootindex=1']
         if m == 'uefi':
-            a += ['-drive', 'if=pflash,format=raw,readonly=on,file=' + os.path.join(q, 'share', 'edk2-x86_64-code.fd'), '-drive', 'if=pflash,format=raw,file=' + os.path.join(k, 'vars.fd')]
+            a += ['-drive', 'if=pflash,format=raw,readonly=on,file=' + '/usr/share/OVMF/OVMF_CODE_4M.fd', '-drive', 'if=pflash,format=raw,file=' + os.path.join(k, 'vars.fd')]
         p = subprocess.Popen(a, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=k)
         time.sleep(80)
         try: out, _ = p.communicate('screendump %s.ppm\nquit\n' % m, timeout=40)

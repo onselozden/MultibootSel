@@ -29,9 +29,21 @@ jobs:
           & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize /codepage:65001 /win32icon:assets\logo.ico /win32manifest:assets\app.manifest /resource:assets\logo96.png,logo96.png /resource:assets\logo.ico,logo.ico /r:System.Management.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /out:MultibootSel.exe src\*.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python -X utf8 test/acilis.py pencere
+      - uses: actions/upload-artifact@v4
+        with:
+          name: disk
+          path: ${{ runner.temp }}/mbs/gpt.vhdx
+          retention-days: 1
+  acilis:
+    needs: deneme
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: disk
       - name: Acilis
-        timeout-minutes: 12
-        shell: pwsh
         run: |
-          choco install qemu -y --no-progress | Select-Object -Last 3
-          python -X utf8 test/acilis.py qemu
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf python3-pil >/dev/null
+          python3 test/acilis.py qemu
