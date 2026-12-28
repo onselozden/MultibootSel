@@ -189,7 +189,7 @@ static class Dosya
         bool var = Var(b);
         if (var)
         {
-            Oznitelik(b, 0);
+            if (!SetFileAttributesW(Uzun(b), 0x80) && Marshal.GetLastWin32Error() == 5) { IzinAl(b); Oznitelik(b, 0); }
             long bos, x, y2;
             if (W.GetDiskFreeSpaceExW(Path.GetPathRoot(b), out bos, out x, out y2) && bos > boyut + (8 << 20)) hedef = b + ".mbsyeni";
         }
@@ -217,11 +217,20 @@ static class Dosya
         Interlocked.Add(ref il.Yapilan, boyut - onceki);
     }
 
+    // bootmgr gibi dosyalar bcdboot ile gelmişse sahibi TrustedInstaller olur, yönetici bile değiştiremez
+    static void IzinAl(string y)
+    {
+        string c, sys = Environment.SystemDirectory;
+        Kayit.Yaz("İzin alınıyor: " + y);
+        DiskIsi.Calistir(Path.Combine(sys, "takeown.exe"), "/f \"" + y + "\" /a", null, 60, out c);
+        DiskIsi.Calistir(Path.Combine(sys, "icacls.exe"), "\"" + y + "\" /grant *S-1-5-32-544:F", null, 60, out c);
+    }
+
     public static void Sil(string y)
     {
         uint a = GetFileAttributesW(Uzun(y));
         if (a == 0xFFFFFFFF) return;
-        Oznitelik(y, 0);
+        if (!SetFileAttributesW(Uzun(y), 0x80) && Marshal.GetLastWin32Error() == 5) { IzinAl(y); Oznitelik(y, 0); }
         if ((a & 0x10) == 0) { if (!DeleteFileW(Uzun(y))) throw Hata("Silinemedi", y); return; }
         if ((a & 0x400) == 0)
         {

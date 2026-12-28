@@ -65,6 +65,8 @@ static class Test
                     File.SetAttributes(k.Harf + @"boot\boot.wim", FileAttributes.ReadOnly);
                     Directory.CreateDirectory(k.Harf + @"yeni\alt"); File.WriteAllText(k.Harf + @"yeni\alt\dosya.txt", "1");
                     Dosya.Sil(k.Harf + "autounattend.xml");
+                    string cc; DiskIsi.Calistir("icacls.exe", harf + "boot\\boot.wim /inheritance:r /grant *S-1-5-32-545:R", null, 60, out cc);
+                    DiskIsi.Calistir("icacls.exe", harf + "boot\\boot.wim /setowner *S-1-5-18", null, 60, out cc);
                     kal.Clear();
                     l = Motor.Karsilastir(k, ff, kal, har, new Ilerleme());
                     Yazdir(l, kal);
