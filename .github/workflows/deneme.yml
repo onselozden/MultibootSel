@@ -1,0 +1,24 @@
+name: Deneme
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deneme:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle
+        shell: pwsh
+        run: |
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /r:System.Management.dll /r:System.Core.dll /out:Test.exe src\Disk.cs src\Motor.cs test\Test.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - name: Sahte flash hazirla
+        shell: pwsh
+        run: ./test/hazirla.ps1
+      - name: Dene
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          ./Test.exe "$env:RUNNER_TEMP\mbs"; exit $LASTEXITCODE

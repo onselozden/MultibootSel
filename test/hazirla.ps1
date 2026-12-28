@@ -1,0 +1,39 @@
+$ErrorActionPreference='Stop'
+$k="$env:RUNNER_TEMP\mbs"; mkdir $k -Force | Out-Null
+"create vdisk file=`"$k\kaynak.vhdx`" maximum=6000 type=expandable
+attach vdisk
+convert mbr
+create partition primary size=5900
+format fs=ntfs label=MultiBOOTEFIv7 quick
+active
+assign letter=S
+create partition primary size=8
+format fs=fat label=UEFI quick
+assign letter=U
+create vdisk file=`"$k\gpt.vhdx`" maximum=9000 type=expandable
+attach vdisk
+convert gpt
+create partition primary size=4000
+format fs=ntfs label=ESKI quick
+assign letter=T
+create partition primary size=3000
+format fs=fat32 label=ESKI2 quick" | Set-Content "$k\d.txt"
+diskpart /s "$k\d.txt"; if($LASTEXITCODE){exit 1}
+"efi" | Set-Content U:\kucuk.txt; "eski" | Set-Content T:\eski.txt
+Copy-Item C:\Windows\Boot\PCAT\bootmgr S:\bootmgr -Force
+mkdir S:\boot,S:\sources,S:\SDI,S:\Araçlar\ğüşİöç,S:\bos | Out-Null
+bcdboot C:\Windows /s S: /f BIOS
+C:\Windows\System32\bootsect.exe /nt60 S: /force /mbr
+$r=New-Object Random; $b=New-Object byte[] (1MB)
+function D($y,$mb){$f=[IO.File]::Create($y);for($i=0;$i -lt $mb;$i++){$r.NextBytes($b);$f.Write($b,0,$b.Length)};$f.Close()}
+D S:\sources\install.wim 700; D S:\boot\boot.wim 90; D S:\Dosbil11PE.wim 40; D S:\SDI\surucu.7z 200
+"<x/>" | Set-Content S:\autounattend.xml; "a" | Set-Content "S:\Araçlar\ğüşİöç\dosya ı.txt"
+$u='S:\Araçlar\'+('uzunklasor'*8)+'\'+('uzunklasor'*8)+'\'+('uzunklasor'*8); [IO.Directory]::CreateDirectory("\\?\$u")|Out-Null; [IO.File]::WriteAllText("\\?\$u\son.txt","uzun")
+(Get-Item S:\bootmgr -Force).Attributes='Hidden,System,ReadOnly'; (Get-Item S:\boot).Attributes='Hidden,System'; (Get-Item S:\boot\boot.wim).Attributes='ReadOnly'
+# MBR ile ilk bölüm arasına GRUB benzeri veri
+$n=(Get-Partition -DriveLetter S).DiskNumber
+$f=New-Object IO.FileStream("\\.\PhysicalDrive$n",'Open','ReadWrite','ReadWrite'); $g=New-Object byte[] (32KB); $r.NextBytes($g); $f.Position=512; $f.Write($g,0,$g.Length); $f.Flush(); $f.Close()
+"select vdisk file=`"$k\kaynak.vhdx`"
+detach vdisk
+select vdisk file=`"$k\gpt.vhdx`"
+detach vdisk" | Set-Content "$k\d.txt"; diskpart /s "$k\d.txt"
