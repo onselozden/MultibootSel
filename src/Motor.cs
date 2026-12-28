@@ -358,6 +358,22 @@ class FlashKaynak
 
 static class Motor
 {
+    // sources içindeki Windows kurulum dosyaları (install.wim ve benzerleri); boot.wim ve PE dosyaları değil
+    public static bool KurulumWimi(Dugum d)
+    {
+        if (d.Klasor) return false;
+        string a = d.Ad.ToLowerInvariant();
+        if (!a.EndsWith(".wim") && !a.EndsWith(".esd") && !a.EndsWith(".swm")) return false;
+        if (a.StartsWith("boot") || a.StartsWith("winre") || a.Contains("pe.wim")) return false;
+        for (var u = d.Ust; u != null && u.Ad != null; u = u.Ust) if (string.Equals(u.Ad, "sources", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+    public static void WimSec(Dugum d, bool sec)
+    {
+        if (KurulumWimi(d)) d.Sec(sec);
+        if (d.Cocuklar != null) foreach (var c in d.Cocuklar) WimSec(c, sec);
+    }
+
     public static void KalipAl(FlashKaynak k, Dugum agac, string hedef, Ilerleme il)
     {
         Kayit.Yaz("KALIP AL " + k.Disk.Ad + " -> " + hedef);

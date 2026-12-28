@@ -22,20 +22,16 @@ jobs:
         run: |
           [Console]::OutputEncoding=[Text.Encoding]::UTF8
           ./Test.exe "$env:RUNNER_TEMP\mbs"; exit $LASTEXITCODE
+      - name: Program
+        shell: pwsh
+        run: |
+          python -m pip install --quiet pillow
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize /codepage:65001 /win32icon:assets\logo.ico /win32manifest:assets\app.manifest /resource:assets\logo96.png,logo96.png /resource:assets\logo.ico,logo.ico /r:System.Management.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /out:MultibootSel.exe src\*.cs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python -X utf8 test/acilis.py pencere
       - name: Acilis
+        timeout-minutes: 12
         shell: pwsh
         run: |
           choco install qemu -y --no-progress | Select-Object -Last 3
-          $q="C:\Program Files\qemu"; $k="$env:RUNNER_TEMP\mbs"; Copy-Item "$k\gpt.vhdx" "$k\a.vhdx"
-          Copy-Item "$q\share\edk2-i386-vars.fd" "$k\vars.fd"
-          python -m pip install --quiet pillow
-          foreach ($m in 'legacy','uefi') {
-            $a="-m 1024 -display none -monitor tcp:127.0.0.1:5555,server,nowait -drive if=none,id=d,file=$k\a.vhdx,format=vhdx,snapshot=on -device qemu-xhci -device usb-storage,drive=d,bootindex=1 -net none"
-            if ($m -eq 'uefi') { $a="-machine q35 -drive if=pflash,format=raw,readonly=on,file=`"$q\share\edk2-x86_64-code.fd`" -drive if=pflash,format=raw,file=$k\vars.fd " + $a }
-            $p=Start-Process "$q\qemu-system-x86_64.exe" $a -PassThru -RedirectStandardError "$k\$m.err"
-            Start-Sleep 75
-            $c=New-Object Net.Sockets.TcpClient('127.0.0.1',5555); $w=New-Object IO.StreamWriter($c.GetStream()); $w.AutoFlush=$true
-            $w.WriteLine("screendump $("$k\$m.ppm".Replace('\','/'))"); Start-Sleep 4; $w.WriteLine("quit"); Start-Sleep 3
-            Get-Content "$k\$m.err"
-            python -c "import sys,base64,io;from PIL import Image;i=Image.open(sys.argv[1]).convert('L').resize((800,500)).quantize(8);b=io.BytesIO();i.save(b,'PNG',optimize=True);print('RESIM '+sys.argv[2]+' '+base64.b64encode(b.getvalue()).decode())" "$k\$m.ppm" $m
-          }
+          python -X utf8 test/acilis.py qemu

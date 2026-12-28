@@ -31,6 +31,7 @@ static class Test
             foreach (var c in ag.Cocuklar) Console.WriteLine("    " + c.Ad + " " + Yaz.Boyut(c.Boyut) + (c.Gizli ? " gizli" : "") + " tik=" + c.Secim);
             Bak(ag.Bul("bootmgr") != null && ag.Bul("bootmgr").Gizli, "gizli sistem dosyası listede");
             ag.Bul("SDI").Sec(false);
+            Bak(Motor.KurulumWimi(ag.Bul(@"sources\install.wim")) && !Motor.KurulumWimi(ag.Bul(@"boot\boot.wim")) && !Motor.KurulumWimi(ag.Bul("Dosbil11PE.wim")), "kurulum WIM ayrımı");
             var il = new Ilerleme();
             Motor.KalipAl(f, ag, kalip, il);
             Bak(il.Yapilan == il.Toplam, "ilerleme " + il.Yapilan + "/" + il.Toplam);
