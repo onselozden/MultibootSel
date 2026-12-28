@@ -287,6 +287,7 @@ class Kalip : IDisposable
     public Yerlesim Y;
     SanalDisk sd;
     Birim birim;
+    public long DiskBoyut { get { return sd.Disk.Boyut; } }
 
     public static void YerUygun(string yol)
     {
@@ -377,7 +378,14 @@ static class Motor
         long tail = y.KuyrukBoyu();
         long boyut = Math.Max(k.Disk.Boyut, Math.Max(gerek * 3 / 2, 16L << 30)) + tail;
         boyut = (boyut + (1 << 20) - 1) / (1 << 20) * (1 << 20);
+        KalipYaz(y, k.Harf, agac, boyut, hedef, il, null);
+        Kayit.Yaz("KALIP AL bitti");
+    }
 
+    // Yeni kalıbı ".yarim" adıyla hazırlar, her şey tamamsa asıl adına çevirir. Yarım kalırsa eski kalıba dokunulmaz.
+    static void KalipYaz(Yerlesim y, string kaynak, Dugum agac, long boyut, string hedef, Ilerleme il, Action degistirmeden)
+    {
+        long tail = y.KuyrukBoyu();
         string gecici = hedef + ".yarim";
         if (File.Exists(gecici)) File.Delete(gecici);
         SanalDisk sd = null;
@@ -389,12 +397,13 @@ static class Motor
             string harf;
             var birim = DiskIsi.Kur(sd.Disk, y, y.Uyarla(boyut, tail), DiskIsi.YeniImza(), true, out harf);
             il.Asama = "Dosyalar kalıba alınıyor";
-            Dosya.AgacKopyala(k.Harf, agac, harf, il);
+            Dosya.AgacKopyala(kaynak, agac, harf, il);
             il.Asama = "Kontrol ediliyor"; il.Dosya = "";
             Dosya.Denetle(agac, harf, il);
             birim.Bosalt();
             try { using (var h = birim.Ac(true)) { Birim.Kilitle(h, 8); h.Komut(0x90020); } } catch (MbsHata) { }
             sd.Dispose(); sd = null;
+            if (degistirmeden != null) degistirmeden();
             for (int i = 0; ; i++)
             {
                 try
@@ -406,7 +415,6 @@ static class Motor
                 catch (IOException) { if (i > 20) throw; Thread.Sleep(500); }
             }
             tamam = true;
-            Kayit.Yaz("KALIP AL bitti");
         }
         finally
         {
@@ -590,21 +598,25 @@ static class Motor
         Kayit.Yaz("GUNCELLE bitti");
     }
 
+    // Silinen dosyalardan kalan boşluğu atmak için kalıbı yeni bir dosyaya temiz olarak aktarır
     public static string Kucult(string yol, Ilerleme il)
     {
+        Kayit.Yaz("KUCULT " + yol);
         Kalip.YerUygun(yol);
         long once = new FileInfo(yol).Length;
-        il.Asama = "Kalıp küçültülüyor";
-        // Önce silinen yerleri sanal diske bildir (TRIM), sonra dosyayı küçült
+        il.Asama = "Kalıp açılıyor";
         using (var k = Kalip.Ac(yol))
         {
-            string c;
-            int kod = DiskIsi.Calistir(Path.Combine(Environment.SystemDirectory, "defrag.exe"), k.Harf.Substring(0, 2) + " /L", null, 1800, out c);
-            Kayit.Yaz("defrag /L kod " + kod);
+            var hatalar = new List<string>();
+            var agac = Dosya.Tara(k.Harf, il, hatalar);
+            if (hatalar.Count > 0) throw new MbsHata("Kalıpta okunamayan yer var:\r\n" + string.Join("\r\n", hatalar.ToArray()));
+            long gerek = Dosya.Gereken(agac) + (400L << 20), bos = new DriveInfo(Path.GetPathRoot(yol)).AvailableFreeSpace;
+            if (bos < gerek) throw new MbsHata("Küçültmek için diskte geçici olarak " + Yaz.Boyut(gerek) + " boş yer gerekiyor, " + Yaz.Boyut(bos) + " var.");
+            il.Toplam = agac.SeciliBoyut();
+            KalipYaz(k.Y, k.Harf, agac, k.DiskBoyut, yol, il, k.Dispose);
         }
-        SanalDisk.Kucult(yol);
-        long sonra = new FileInfo(yol).Length;
-        return Yaz.Boyut(once) + " → " + Yaz.Boyut(sonra);
+        Kayit.Yaz("KUCULT bitti");
+        return Yaz.Boyut(once) + " → " + Yaz.Boyut(new FileInfo(yol).Length);
     }
 }
 
