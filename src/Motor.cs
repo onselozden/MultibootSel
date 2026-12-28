@@ -466,7 +466,16 @@ static class Motor
         var yeni = k.Y.Uyarla(d.Boyut, 1 << 20);
         string harf;
         // Kopyalama sürerken farklı imza: kaynak flash da takılıysa çakışmasın. Asıl imza en son yazılır.
-        var birim = DiskIsi.Kur(d, k.Y, yeni, DiskIsi.YeniImza(), false, out harf);
+        Birim birim;
+        try { birim = DiskIsi.Kur(d, k.Y, yeni, DiskIsi.YeniImza(), false, out harf); }
+        catch (BicimHata)
+        {
+            if (yeni.Ana.Bas % 8 == 0) throw;
+            // Bu flash 63. sektörden başlayan bölümü kabul etmiyor: 1 MB'tan başlat
+            Kayit.Yaz("Hizalı düzenle yeniden deneniyor");
+            yeni = k.Y.Hizali(d.Boyut, 1 << 20);
+            birim = DiskIsi.Kur(d, k.Y, yeni, DiskIsi.YeniImza(), false, out harf);
+        }
         il.Asama = "Dosyalar yazılıyor";
         Dosya.AgacKopyala(k.Harf, agac, harf, il);
         il.Asama = "Kontrol ediliyor"; il.Dosya = "";

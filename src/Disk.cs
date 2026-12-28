@@ -11,6 +11,7 @@ using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
 class MbsHata : Exception { public MbsHata(string m) : base(m) { } }
+class BicimHata : MbsHata { public BicimHata(string m) : base(m) { } }
 class IptalHata : Exception { public IptalHata() : base("İptal edildi.") { } }
 
 static class Kayit
@@ -446,11 +447,11 @@ class Yerlesim
 
     // Kalıbın (VHDX) içindeki düzen. Windows sanal diskte 4 KB'a hizalı olmayan bölümü biçimlendirmez,
     // flash'ın bölümü 63. sektörden başlıyorsa kalıpta hizalı yere alınır. Asıl yer bilgisi kalıbın kuyruğunda durur.
-    public Yerlesim KalipDuzeni(long diskBoyut)
+    public Yerlesim KalipDuzeni(long diskBoyut) { return Hizali(diskBoyut, KuyrukBoyu()); }
+    public Yerlesim Hizali(long diskBoyut, long kuyruk)
     {
         uint asil = Ana.Bas;
-        if (asil % 8 == 0) return Uyarla(diskBoyut, KuyrukBoyu());
-        long kuyruk = KuyrukBoyu();
+        if (asil % 8 == 0) return Uyarla(diskBoyut, kuyruk);
         try { Ana.Bas = (asil + 2047) / 2048 * 2048; var y = Uyarla(diskBoyut, kuyruk); y.Ana.Chs = new byte[] { 0xFE, 0xFF, 0xFF }; return y; }
         finally { Ana.Bas = asil; }
     }
@@ -647,7 +648,7 @@ static class DiskIsi
                     }
         }
         catch (Exception ex) { Kayit.Yaz("WMI Format hata: " + ex.Message); }
-        if (b.DosyaSistemi(out e) != "NTFS") throw new MbsHata("Büyük bölüm biçimlendirilemedi. Ayrıntı kayıt dosyasında.");
+        if (b.DosyaSistemi(out e) != "NTFS") throw new BicimHata("Büyük bölüm biçimlendirilemedi. Ayrıntı kayıt dosyasında.");
         W.SetVolumeLabelW(harf, etiket);
     }
 
@@ -711,7 +712,8 @@ class SanalDisk : IDisposable
         return W.Mesaj(e);
     }
 
-    public static SanalDisk Olustur(string yol, long boyut)
+    public static SanalDisk Olustur(string yol, long boyut) { return Olustur(yol, boyut, 0); }
+    public static SanalDisk Olustur(string yol, long boyut, int fiziksel)
     {
         var s = new SanalDisk();
         var tur = W.Vhdx;
@@ -722,6 +724,7 @@ class SanalDisk : IDisposable
             Marshal.WriteInt64(p, 24, boyut);
             Marshal.WriteInt32(p, 32, 2 << 20);
             Marshal.WriteInt32(p, 36, 512);
+            Marshal.WriteInt32(p, 40, fiziksel);
             int e = W.CreateVirtualDisk(ref tur, yol, 0, IntPtr.Zero, 0, 0, p, IntPtr.Zero, out s.h);
             if (e != 0) throw new MbsHata("Kalıp dosyası oluşturulamadı: " + Aciklama(e));
         }

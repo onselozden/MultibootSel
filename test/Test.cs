@@ -30,7 +30,7 @@ static class Test
             {
                 // Eski usul: büyük bölüm 63. sektörden başlar
                 foreach (var x in Directory.GetFiles(kl, "bos.vhdx")) File.Delete(x);
-                e63 = SanalDisk.Olustur(Path.Combine(kl, "e63.vhdx"), 6L << 30);
+                e63 = SanalDisk.Olustur(Path.Combine(kl, "e63.vhdx"), 6L << 30, 512);
                 ky.Etiket = f.Etiket; ky.Ana.Bas = 63; Array.Resize(ref ky.Bosluk, 62 * 512);
                 string h63; var b63 = DiskIsi.Kur(e63.Disk, ky, ky.Uyarla(e63.Disk.Boyut, 1 << 20), ky.Imza ^ 0x55, false, out h63);
                 Dosya.AgacKopyala(srcHarf, Dosya.Tara(srcHarf, null, null), h63, new Ilerleme());
@@ -59,7 +59,7 @@ static class Test
             foreach (var hd in hedefler)
             {
                 Console.WriteLine("== hedef " + hd);
-                using (var t = hd == "bos.vhdx" ? SanalDisk.Olustur(Path.Combine(kl, hd), 3L << 30) : SanalDisk.Ac(Path.Combine(kl, hd)))
+                using (var t = hd == "bos.vhdx" ? SanalDisk.Olustur(Path.Combine(kl, hd), 3L << 30, 512) : SanalDisk.Ac(Path.Combine(kl, hd)))
                 using (var k = Kalip.Ac(kalip))
                 {
                     var ka = Dosya.Tara(k.Harf, null, null);
@@ -113,8 +113,8 @@ static class Test
         var y = Yerlesim.Oku(d, true);
         Bak(y.Imza == k.Imza, "disk imzası aynı");
         Bak(Esit(y.Mbr, 0, k.Mbr, 0, 440), "MBR açılış kodu aynı");
-        Bak(y.Bosluk.Length == k.Bosluk.Length && Esit(y.Bosluk, 0, k.Bosluk, 0, k.Bosluk.Length), "GRUB alanı aynı (" + k.Bosluk.Length + ")");
-        Bak(y.Ana.Bas == k.Ana.Bas && y.Ana.Aktif == k.Ana.Aktif && y.Ana.Tur == k.Ana.Tur, "ana bölüm yeri/aktifliği aynı");
+        Bak(y.Bosluk.Length >= k.Bosluk.Length && Esit(y.Bosluk, 0, k.Bosluk, 0, k.Bosluk.Length), "GRUB alanı aynı (" + k.Bosluk.Length + ")");
+        Bak((y.Ana.Bas == k.Ana.Bas || (k.Ana.Bas == 63 && y.Ana.Bas == 2048)) && y.Ana.Aktif == k.Ana.Aktif && y.Ana.Tur == k.Ana.Tur, "ana bölüm yeri/aktifliği (" + k.Ana.Bas + " -> " + y.Ana.Bas + ")");
         Bak(Esit(y.Vbr, 0x54, k.Vbr, 0x54, 8192 - 0x54) && Esit(y.Vbr, 0x48, k.Vbr, 0x48, 8), "NTFS açılış kodu ve seri no aynı");
         var a = y.Bolumler.Find(delegate(Bolum b) { return !b.Ana; }); var c = k.Bolumler.Find(delegate(Bolum b) { return !b.Ana; });
         Bak(a != null && a.Adet == c.Adet && Esit(a.Veri, 512, c.Veri, 512, c.Veri.Length - 512), "küçük bölüm aynı");
