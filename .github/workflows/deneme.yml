@@ -22,3 +22,9 @@ jobs:
         run: |
           [Console]::OutputEncoding=[Text.Encoding]::UTF8
           ./Test.exe "$env:RUNNER_TEMP\mbs"; exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kalip
+          path: ${{ runner.temp }}/mbs/*Kal*.vhdx
+          retention-days: 1

@@ -82,6 +82,8 @@ static class W
     public static extern int AttachVirtualDisk(IntPtr h, IntPtr sd, uint bayrak, uint saglayici, IntPtr prm, IntPtr o);
     [DllImport("virtdisk.dll")]
     public static extern int DetachVirtualDisk(IntPtr h, uint bayrak, uint saglayici);
+    [DllImport("virtdisk.dll")]
+    public static extern int CompactVirtualDisk(IntPtr h, uint bayrak, IntPtr prm, IntPtr o);
     [DllImport("virtdisk.dll", CharSet = CharSet.Unicode)]
     public static extern int GetVirtualDiskPhysicalPath(IntPtr h, ref int bayt, StringBuilder yol);
     [DllImport("kernel32.dll")]
@@ -613,7 +615,7 @@ static class DiskIsi
         if (etiket.Length > 32) etiket = etiket.Substring(0, 32);
         string cikti;
         int kod = Calistir(Path.Combine(Environment.SystemDirectory, "format.com"),
-            harf.Substring(0, 2) + " /FS:NTFS /Q /A:4096 \"/V:" + etiket + "\" /X /Y", "\r\n\r\n", 900, out cikti);
+            harf.Substring(0, 2) + " /FS:NTFS /Q /A:4096 /V:\"" + etiket + "\" /X /Y", "\r\n\r\n", 900, out cikti);
         string e;
         string fs = b.DosyaSistemi(out e);
         Kayit.Yaz("format.com kod " + kod + ", fs=" + fs);
@@ -726,6 +728,29 @@ class SanalDisk : IDisposable
         finally { Marshal.FreeHGlobal(p); }
         try { s.Tak(); } catch { s.Dispose(); throw; }
         return s;
+    }
+
+    // Salt okunur takılıyken Windows NTFS'in boş yerlerini bilir ve dosyadan atar
+    public static void Kucult(string yol)
+    {
+        using (var s = new SanalDisk())
+        {
+            var tur = W.Vhdx;
+            IntPtr p = Bos(64), c = Bos(64);
+            try
+            {
+                Marshal.WriteInt32(p, 0, 2);
+                int e = W.OpenVirtualDisk(ref tur, yol, 0, 0, p, out s.h);
+                if (e != 0) throw new MbsHata("Kalıp açılamadı: " + Aciklama(e));
+                e = W.AttachVirtualDisk(s.h, IntPtr.Zero, 1 | 2, 0, IntPtr.Zero, IntPtr.Zero);
+                if (e != 0) throw new MbsHata("Kalıp takılamadı: " + Aciklama(e));
+                s.takili = true;
+                Marshal.WriteInt32(c, 0, 1);
+                e = W.CompactVirtualDisk(s.h, 0, c, IntPtr.Zero);
+                if (e != 0) throw new MbsHata("Kalıp küçültülemedi: " + Aciklama(e));
+            }
+            finally { Marshal.FreeHGlobal(p); Marshal.FreeHGlobal(c); }
+        }
     }
 
     void Tak()

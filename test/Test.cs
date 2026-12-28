@@ -76,7 +76,7 @@ static class Test
                     kal.Clear();
                     l = Motor.Karsilastir(k, ff, kal, har, new Ilerleme());
                     Bak(l.Count == 0 && kal.Count == 2, "ikinci karşılaştırmada fark yok");
-                    File.WriteAllText(k.Harf + "autounattend.xml", "<x/>");
+                    Dosya.Kopyala(srcHarf + "autounattend.xml", k.Harf + "autounattend.xml", 6, new Ilerleme());
                     Dosya.Kopyala(srcHarf + @"boot\boot.wim", k.Harf + @"boot\boot.wim", new FileInfo(srcHarf + @"boot\boot.wim").Length, new Ilerleme());
                     using (var fs = File.OpenRead(k.Harf + "bootmgr")) Bak(k.Kullanimda(), "açık dosya fark edildi");
                     Bak(!k.Kullanimda(), "açık dosya yokken boşta");

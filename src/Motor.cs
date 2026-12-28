@@ -595,24 +595,7 @@ static class Motor
         Kalip.YerUygun(yol);
         long once = new FileInfo(yol).Length;
         il.Asama = "Kalıp küçültülüyor";
-        string s = Path.Combine(Path.GetTempPath(), "mbs_" + Guid.NewGuid().ToString("N") + ".txt");
-        string cikti, c2;
-        int kod;
-        try
-        {
-            string sec = "select vdisk file=\"" + yol + "\"\r\n";
-            File.WriteAllText(s, sec + "attach vdisk readonly\r\ncompact vdisk\r\ndetach vdisk\r\n", Encoding.Default);
-            kod = DiskIsi.Calistir(Path.Combine(Environment.SystemDirectory, "diskpart.exe"), "/s \"" + s + "\"", null, 7200, out cikti);
-            Kayit.Yaz("diskpart compact kod " + kod);
-            if (kod != 0)
-            {
-                Kayit.Yaz(cikti);
-                File.WriteAllText(s, sec + "detach vdisk noerr\r\n", Encoding.Default);
-                DiskIsi.Calistir(Path.Combine(Environment.SystemDirectory, "diskpart.exe"), "/s \"" + s + "\"", null, 120, out c2);
-                throw new MbsHata("Kalıp küçültülemedi. Dosya başka yerde açık olabilir.");
-            }
-        }
-        finally { try { File.Delete(s); } catch { } }
+        SanalDisk.Kucult(yol);
         long sonra = new FileInfo(yol).Length;
         return Yaz.Boyut(once) + " → " + Yaz.Boyut(sonra);
     }
