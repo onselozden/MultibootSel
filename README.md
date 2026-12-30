@@ -2,7 +2,7 @@
 
 Multiboot flash'ının kalıbını alan, kalıbın içini klasör gibi düzenleten ve istediğin flash'a yükleyen Windows programı.
 
-**[İndir: MultibootSel 1.0.2 (.zip)](https://onselozden.github.io/indir/multibootsel/MultibootSel.zip)**
+**[İndir: MultibootSel 1.0.3 (.zip)](https://onselozden.github.io/indir/multibootsel/MultibootSel.zip)**
 
 > "Flash'a yükle" seçilen flash'taki her şeyi siler. İlk denemeyi boş bir flash'la yap.
 
@@ -14,3 +14,6 @@ Multiboot flash'ının kalıbını alan, kalıbın içini klasör gibi düzenlet
 Kaynak flash: MBR, bir büyük NTFS bölüm ve (varsa) küçük açılış bölümleri. Windows 10 ve 11, yönetici yetkisi gerekir.
 
 **Hazırlayan: Önsel Özden**
+
+## Güncelleme
+Program açılınca yeni sürüme kendisi bakar. Yeni sürüm varsa sağ üstte mavi **Güncelle** düğmesi çıkar; basınca indirir, kendini yeniler ve yeniden açılır.

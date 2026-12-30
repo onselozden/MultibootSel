@@ -26,9 +26,16 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --quiet pillow
-          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize /codepage:65001 /win32icon:assets\logo.ico /win32manifest:assets\app.manifest /resource:assets\logo96.png,logo96.png /resource:assets\logo.ico,logo.ico /r:System.Management.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /out:MultibootSel.exe src\*.cs
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize /codepage:65001 /win32icon:assets\logo.ico /win32manifest:assets\app.manifest /resource:assets\logo96.png,logo96.png /resource:assets\logo.ico,logo.ico /r:System.Management.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /r:System.IO.Compression.dll /out:MultibootSel.exe src\*.cs
           if ($LASTEXITCODE -ne 0) { exit 1 }
           python -X utf8 test/acilis.py pencere
+      - name: Kendini guncelleme denemesi
+        shell: pwsh
+        run: |
+          Compress-Archive -Path MultibootSel.exe -DestinationPath MultibootSel.zip -Force
+          [IO.File]::WriteAllText("$PWD\surum.txt", ((Get-Item MultibootSel.exe).VersionInfo.FileVersion -replace "\.0$","") + "`n" + (Get-FileHash MultibootSel.zip -Algorithm SHA256).Hash.ToLower() + "`n")
+          (Get-Content src\AnaForm.cs -Raw) -replace 'Ayar.Al\("kurmasor", ""\) != Surum', 'Ayar.Al("kurmasor", "") == "x"' | Set-Content src\AnaForm.cs -Encoding utf8BOM
+          ./test/guncelle.ps1 -Exe MultibootSel.exe -Zip MultibootSel.zip -Refs "System.Management.dll,System.Windows.Forms.dll,System.Drawing.dll,System.Core.dll,System.IO.Compression.dll"
       - uses: actions/upload-artifact@v4
         with:
           name: disk

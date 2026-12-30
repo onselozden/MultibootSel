@@ -15,16 +15,17 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("MultibootSel")]
 [assembly: AssemblyCompany("Önsel Özden")]
 [assembly: AssemblyCopyright("Hazırlayan: Önsel Özden © 2026")]
-[assembly: AssemblyVersion("1.0.2.0")]
-[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyVersion("1.0.3.0")]
+[assembly: AssemblyFileVersion("1.0.3.0")]
 
 static class Program
 {
-    public const string Surum = "1.0.2";
+    public const string Surum = "1.0.3";
     public static Mutex Tek;
     [STAThread]
     static void Main(string[] a)
     {
+        Guncelleme.Basla();
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.ThreadException += delegate(object s, ThreadExceptionEventArgs e) { Hata(e.Exception); };
@@ -36,7 +37,8 @@ static class Program
         Tek = new Mutex(true, "MultibootSel-tek", out yeni);
         if (!yeni) { Soru.Bilgi(null, "MultibootSel zaten açık", "Program görev çubuğunda açık duruyor."); return; }
 #if !DEMO
-        if (!Kurulum.Kurulu && Ayar.Al("kurmasor", "") != Surum)
+        if (Kurulum.Kurulu && Guncelleme.Guncellendi) Kurulum.SurumYaz();
+        if (!Kurulum.Kurulu && !Guncelleme.Guncellendi && Ayar.Al("kurmasor", "") != Surum)
         {
             if (Soru.Sor(null, "MultibootSel " + Surum, "Program bu bilgisayara kurulsun mu?\r\n\r\nKurarsan masaüstüne kısayol koyar.", "Kur", "Kurmadan aç", false)) { if (Kurulum.Kur(null)) return; }
             else Ayar.Koy("kurmasor", Surum);
@@ -85,6 +87,7 @@ static class Kurulum
         k.GetType().InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, k, new object[] { Yer });
         k.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, k, null);
     }
+    public static void SurumYaz() { try { using (var k = Registry.LocalMachine.OpenSubKey(ANAHTAR, true)) if (k != null) k.SetValue("DisplayVersion", Program.Surum); } catch (Exception e) { Kayit.Yaz("Sürüm kaydı: " + e.Message); } }
     public static bool Kur(IWin32Window s)
     {
         try
@@ -164,6 +167,7 @@ class AnaForm : Form
         if (!Kurulum.Kurulu) mk.DropDownItems.Add(new ToolStripMenuItem("Bu bilgisayara kur", null, delegate { if (!mesgul) { KalipKapat(false); if (Kurulum.Kur(this)) { kapaniyor = true; Close(); } } }));
         mk.DropDownItems.Add(new ToolStripMenuItem("Kayıt dosyasını aç", null, delegate { KayitAc(); }));
         menu.Items.Add(mk);
+        Guncelleme.Bagla(this, menu, () => mesgul);
         MainMenuStrip = menu; menu.Dock = DockStyle.Top; menu.Padding = new Padding(8, 3, 0, 3);
 
         yan.SetBounds(0, 28, 210, 692);
@@ -204,7 +208,7 @@ class AnaForm : Form
         foreach (var s in sayfa) s.BackColor = t.Zemin;
         pIs.BackColor = t.Zemin;
         menu.Renderer = new ToolStripProfessionalRenderer(new MenuRenk()); menu.BackColor = t.Yan;
-        foreach (ToolStripMenuItem m in menu.Items) { m.ForeColor = t.Yazi; foreach (ToolStripItem a in m.DropDownItems) a.ForeColor = t.Yazi; }
+        foreach (ToolStripItem i_ in menu.Items) { var m = i_ as ToolStripMenuItem; if (m == null) continue; m.ForeColor = t.Yazi; foreach (ToolStripItem a in m.DropDownItems) a.ForeColor = t.Yazi; }
         miBeyaz.Checked = !t.Koyu; miSiyah.Checked = t.Koyu;
         if (kaydet) Ayar.Koy("tema", t.Koyu ? "siyah" : "beyaz");
         Invalidate(true);
