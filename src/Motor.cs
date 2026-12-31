@@ -612,10 +612,14 @@ static class Motor
         foreach (var d in r.Kalanlar)
         {
             bool wim = KurulumWimi(d), kayit = d.Ad.StartsWith("BCD.LOG", StringComparison.OrdinalIgnoreCase);
-            if (d.Klasor) { WimSec(d, false); if (d.SeciliBoyut() < d.Boyut) wim = true; if (d.SeciliBoyut() == 0 && d.Boyut > 0) WimSec(d, true); }
+            if (d.Klasor)
+            {   // içindeki Windows WIM'leri dışarıda kalır; klasörde başka dosya yoksa klasör tiksiz gelir
+                WimSec(d, false); var kalan = new List<Dugum>(); d.SeciliDosyalar(kalan);
+                if (kalan.Count == 0 && d.Boyut > 0) { WimSec(d, true); wim = true; }
+            }
             bool t = d.Yol.Contains("\\") && !wim && !kayit;
             if (t) flashFazla++;
-            r.KalibaYaz.Add(new Fark { Yol = d.Yol, Tur = FarkTur.Yeni, Boyut = d.Klasor ? d.SeciliBoyut() : d.Boyut, Kaynak = d, Tikli = t, Not = wim && d.Klasor && d.SeciliBoyut() < d.Boyut ? "Kalıpta yok · Windows WIM'leri hariç" : "Kalıpta yok" });
+            r.KalibaYaz.Add(new Fark { Yol = d.Yol, Tur = FarkTur.Yeni, Boyut = d.Klasor ? d.SeciliBoyut() : d.Boyut, Kaynak = d, Tikli = t, Not = d.Klasor && d.SeciliBoyut() < d.Boyut ? "Kalıpta yok · Windows WIM'leri hariç" : "Kalıpta yok" });
         }
         r.KalibaYaz.Sort(delegate(Fark p, Fark q) { int a = Sira(p), b = Sira(q); return a != b ? a.CompareTo(b) : string.Compare(p.Yol, q.Yol, StringComparison.CurrentCultureIgnoreCase); });
         r.FlashaYaz.Sort(delegate(Fark p, Fark q) { int a = Sira(p), b = Sira(q); return a != b ? a.CompareTo(b) : string.Compare(p.Yol, q.Yol, StringComparison.CurrentCultureIgnoreCase); });
