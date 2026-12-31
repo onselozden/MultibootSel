@@ -7,9 +7,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tur: [1, 2, 3]
+        tur: [mcs, csc]
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - name: Hazirla
@@ -24,7 +24,17 @@ jobs:
         shell: pwsh
         run: |
           [Console]::OutputEncoding=[Text.Encoding]::UTF8
-          ./gecici/Test.exe "$env:RUNNER_TEMP\mbs"; exit $LASTEXITCODE
+          if ('${{ matrix.tur }}' -eq 'csc') { & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /r:System.Management.dll /r:System.Core.dll /out:gecici\Test.exe src\Disk.cs src\Motor.cs test\Test.cs }
+          $p=Start-Process gecici\Test.exe "$env:RUNNER_TEMP\mbs" -PassThru -NoNewWindow -RedirectStandardOutput o.txt -RedirectStandardError e.txt
+          $h=$p.Handle; $n=0
+          for ($i=0; $i -lt 45; $i++) {
+            if ($p.WaitForExit(8000)) { break }
+            $l=@(Get-Content o.txt -Encoding utf8); if ($l.Count -gt $n) { $l[$n..($l.Count-1)]; $n=$l.Count }
+            $p.Refresh(); "~~ {0}s bellek {1}MB cpu {2:n0}s bos {3:n1}GB" -f ($i*8), [int]($p.WorkingSet64/1MB), $p.TotalProcessorTime.TotalSeconds, ((Get-PSDrive D).Free/1GB)
+          }
+          $l=@(Get-Content o.txt -Encoding utf8); if ($l.Count -gt $n) { $l[$n..($l.Count-1)] }; Get-Content e.txt
+          if (-not $p.HasExited) { "TAKILDI"; Get-Process | Sort CPU -Desc | Select -First 8 Name,CPU,WS | Format-Table; Get-CimInstance Win32_Process | ? { $_.ParentProcessId -eq $p.Id } | Select Name,CommandLine | Format-List; exit 1 }
+          exit $p.ExitCode
       - name: Pencere
         timeout-minutes: 3
         shell: pwsh
