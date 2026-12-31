@@ -1,0 +1,37 @@
+name: Exe deneme
+on:
+  push:
+    branches: [exe-deneme]
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          [Console]::OutputEncoding=[Text.Encoding]::UTF8
+          python -m pip install --quiet pillow
+          Get-FileHash gecici\MultibootSel.exe | Format-List
+          ./test/hazirla.ps1 | Out-Null
+          ./gecici/Test.exe "$env:RUNNER_TEMP\mbs"; $k=$LASTEXITCODE
+          python -X utf8 test/acilis.py pencere gecici\MultibootSel.exe
+          exit $k
+      - uses: actions/upload-artifact@v4
+        with:
+          name: disk
+          path: ${{ runner.temp }}/mbs/gpt.vhdx
+          retention-days: 1
+  acilis:
+    needs: exe
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: disk
+      - name: Acilis
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf python3-pil >/dev/null
+          python3 test/acilis.py qemu
