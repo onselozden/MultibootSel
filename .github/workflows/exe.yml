@@ -2,6 +2,9 @@ name: Exe deneme
 on:
   push:
     branches: [exe-deneme]
+permissions:
+  contents: read
+  statuses: write
 jobs:
   exe:
     strategy:
@@ -20,6 +23,8 @@ jobs:
           (Get-FileHash gecici\MultibootSel.exe).Hash
           ./test/hazirla.ps1
       - name: Motor
+        env:
+          GH_TOKEN: ${{ github.token }}
         timeout-minutes: 9
         shell: pwsh
         run: |
@@ -28,8 +33,10 @@ jobs:
           $p=Start-Process gecici\Test.exe "$env:RUNNER_TEMP\mbs" -PassThru -NoNewWindow -RedirectStandardOutput o.txt -RedirectStandardError e.txt
           $h=$p.Handle; $n=0
           for ($i=0; $i -lt 45; $i++) {
-            if ($p.WaitForExit(8000)) { break }
+            if ($p.WaitForExit(6000)) { break }
             $l=@(Get-Content o.txt -Encoding utf8); if ($l.Count -gt $n) { $l[$n..($l.Count-1)]; $n=$l.Count }
+            $d=("{0}s #{1} {2}" -f ($i*6), $l.Count, ($l | Select -Last 1)); $d=$d.Substring(0,[Math]::Min(135,$d.Length))
+            gh api repos/${{ github.repository }}/statuses/${{ github.sha }} -f state=pending -f context=${{ matrix.tur }} -f description="$d" --silent
             $p.Refresh(); "~~ {0}s bellek {1}MB cpu {2:n0}s bos {3:n1}GB" -f ($i*8), [int]($p.WorkingSet64/1MB), $p.TotalProcessorTime.TotalSeconds, ((Get-PSDrive D).Free/1GB)
           }
           $l=@(Get-Content o.txt -Encoding utf8); if ($l.Count -gt $n) { $l[$n..($l.Count-1)] }; Get-Content e.txt
