@@ -279,7 +279,21 @@ static class Dosya
 }
 
 enum FarkTur { Yeni, Degisti, Silinmis }
-class Fark { public string Yol; public FarkTur Tur; public long Boyut; public Dugum Kaynak; public bool FlashYeni; }
+class Fark { public string Yol; public FarkTur Tur; public long Boyut; public Dugum Kaynak; public bool FlashYeni;
+    public Dugum Flash;         // flash'taki karşılığı (varsa)
+    public string Not;          // ekranda gösterilecek ek bilgi
+    public bool Tikli = true, Eskitir;  // Eskitir: hedefteki dosya daha yeni, yazılırsa eskisi gelir
+}
+
+// İki yönlü karşılaştırma sonucu
+class Kiyas
+{
+    public List<Fark> FlashaYaz = new List<Fark>(), KalibaYaz = new List<Fark>();
+    public List<Dugum> Kalanlar = new List<Dugum>();
+    public int FlashYeni, KalipYeni;    // değişen dosyalardan kaçı hangi tarafta daha yeni
+    public bool FlashaDogru = true;     // önerilen yön
+    public bool Ayni;                   // yazmaya değer bir fark yok
+}
 
 class Kalip : IDisposable
 {
@@ -314,6 +328,7 @@ class Kalip : IDisposable
         return k;
     }
 
+    public void Bosalt() { birim.Bosalt(); }
     // İçinden bir dosya kullanılıyor mu?
     public bool Kullanimda()
     {
@@ -546,19 +561,111 @@ static class Motor
             if (e == null) sonuc.Add(new Fark { Yol = d.Yol, Tur = FarkTur.Yeni, Boyut = d.Boyut, Kaynak = d });
             else if (e.Klasor) throw new MbsHata("Kalıpta dosya olan \"" + d.Yol + "\" flash'ta klasör. Önce flash'takini kaldır.");
             else if (e.Boyut != d.Boyut || Math.Abs(e.Zaman - d.Zaman) > 20000000L)
-                sonuc.Add(new Fark { Yol = d.Yol, Tur = FarkTur.Degisti, Boyut = d.Boyut, Kaynak = d, FlashYeni = e.Zaman > d.Zaman });
+                sonuc.Add(new Fark { Yol = d.Yol, Tur = FarkTur.Degisti, Boyut = d.Boyut, Kaynak = d, Flash = e, FlashYeni = e.Zaman > d.Zaman });
         }
         var silinmis = new List<Fark>();
         foreach (var l in liste)
         {
             if (l[0] == '-' || a.Bul(l) != null) continue;
             var e = b.Bul(l);
-            if (e != null && !e.Klasor) { silinmis.Add(new Fark { Yol = e.Yol, Tur = FarkTur.Silinmis, Boyut = e.Boyut }); e.Etiket = "s"; }
+            if (e != null && !e.Klasor) { silinmis.Add(new Fark { Yol = e.Yol, Tur = FarkTur.Silinmis, Boyut = e.Boyut, Flash = e }); e.Etiket = "s"; }
         }
         silinmis.Sort(delegate(Fark p, Fark q) { return string.Compare(p.Yol, q.Yol, StringComparison.CurrentCultureIgnoreCase); });
         sonuc.AddRange(silinmis);
         Kalanlar(b, a, kalanlar);
         return sonuc;
+    }
+
+    static string Tarih(long ft) { try { return DateTime.FromFileTime(ft).ToString("dd.MM.yyyy HH:mm"); } catch (ArgumentOutOfRangeException) { return ""; } }
+
+    // Karşılaştırır, hangi tarafın daha güncel olduğunu ve yönü belirler
+    public static Kiyas Kiyasla(Kalip k, FlashKaynak f, Ilerleme il)
+    {
+        var r = new Kiyas(); var haric = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var l = Karsilastir(k, f, r.Kalanlar, haric, il);
+        long enYeniFlash = 0, enYeniKalip = 0; int yeni = 0;
+        foreach (var x in l)
+        {
+            if (x.Tur == FarkTur.Degisti)
+            {
+                bool fy = x.FlashYeni;
+                if (fy) { r.FlashYeni++; enYeniFlash = Math.Max(enYeniFlash, x.Flash.Zaman); } else { r.KalipYeni++; enYeniKalip = Math.Max(enYeniKalip, x.Kaynak.Zaman); }
+                string not = fy ? "Flash'taki daha yeni · " + Tarih(x.Flash.Zaman) : "Kalıptaki daha yeni · " + Tarih(x.Kaynak.Zaman);
+                x.Not = not; x.Eskitir = fy; x.Tikli = !fy; r.FlashaYaz.Add(x);
+                r.KalibaYaz.Add(new Fark { Yol = x.Yol, Tur = FarkTur.Degisti, Boyut = x.Flash.Boyut, Kaynak = x.Flash, Flash = x.Flash, FlashYeni = fy, Not = not, Eskitir = !fy, Tikli = fy });
+            }
+            else if (x.Tur == FarkTur.Yeni)
+            {
+                bool cik = false; for (string s = x.Yol; s.Length > 0; s = s.Contains("\\") ? s.Substring(0, s.LastIndexOf('\\')) : "") if (haric.Contains(s)) cik = true;
+                if (cik) { x.Tikli = false; x.Not = "Yüklerken çıkarmıştın"; r.FlashaYaz.Add(x); continue; }
+                yeni++; x.Not = "Flash'ta yok"; r.FlashaYaz.Add(x);
+                r.KalibaYaz.Add(new Fark { Yol = x.Yol, Tur = FarkTur.Silinmis, Boyut = x.Boyut, Tikli = false, Not = "Flash'ta yok, tiklersen kalıptan silinir" });
+            }
+            else
+            {
+                x.Tikli = false; x.Not = "Kalıptan silinmiş, tiklersen flash'tan da silinir"; r.FlashaYaz.Add(x);
+                r.KalibaYaz.Add(new Fark { Yol = x.Yol, Tur = FarkTur.Yeni, Boyut = x.Boyut, Kaynak = x.Flash, Tikli = false, Not = "Kalıptan silinmişti" });
+            }
+        }
+        // Yalnız flash'ta olanlar: kalıpta bulunan bir klasörün içindeki yeni dosyalar tikli, kökteki SDI gibi klasörler ve Windows WIM'leri tiksiz
+        int flashFazla = 0;
+        foreach (var d in r.Kalanlar)
+        {
+            bool wim = KurulumWimi(d), kayit = d.Ad.StartsWith("BCD.LOG", StringComparison.OrdinalIgnoreCase);
+            if (d.Klasor) { WimSec(d, false); if (d.SeciliBoyut() < d.Boyut) wim = true; if (d.SeciliBoyut() == 0 && d.Boyut > 0) WimSec(d, true); }
+            bool t = d.Yol.Contains("\\") && !wim && !kayit;
+            if (t) flashFazla++;
+            r.KalibaYaz.Add(new Fark { Yol = d.Yol, Tur = FarkTur.Yeni, Boyut = d.Klasor ? d.SeciliBoyut() : d.Boyut, Kaynak = d, Tikli = t, Not = wim && d.Klasor && d.SeciliBoyut() < d.Boyut ? "Kalıpta yok · Windows WIM'leri hariç" : "Kalıpta yok" });
+        }
+        r.KalibaYaz.Sort(delegate(Fark p, Fark q) { int a = Sira(p), b = Sira(q); return a != b ? a.CompareTo(b) : string.Compare(p.Yol, q.Yol, StringComparison.CurrentCultureIgnoreCase); });
+        r.FlashaYaz.Sort(delegate(Fark p, Fark q) { int a = Sira(p), b = Sira(q); return a != b ? a.CompareTo(b) : string.Compare(p.Yol, q.Yol, StringComparison.CurrentCultureIgnoreCase); });
+        if (r.FlashYeni > 0 && r.KalipYeni > 0) r.FlashaDogru = enYeniKalip >= enYeniFlash;
+        else if (r.FlashYeni + r.KalipYeni > 0) r.FlashaDogru = r.KalipYeni > 0;
+        else r.FlashaDogru = yeni > 0 || flashFazla == 0;
+        r.Ayni = r.FlashYeni + r.KalipYeni + yeni + flashFazla == 0;
+        return r;
+    }
+    static int Sira(Fark x) { return x.Tikli ? 0 : x.Tur == FarkTur.Degisti ? 1 : x.Tur == FarkTur.Yeni ? 2 : 3; }
+
+    static void AyniFlashMi(Kalip k, FlashKaynak f)
+    {
+        if (!f.Disk.AyniMi(DiskBilgi.Al(f.Disk.No))) throw new MbsHata("Flash çıkarılmış ya da değişmiş. Listeden yeniden seç.");
+        var simdi = FlashKaynak.Al(f.Disk); string neden;
+        if (simdi.Harf != f.Harf || !Guncellenebilir(k, simdi, out neden) || simdi.Y.Imza != f.Y.Imza) throw new MbsHata("Flash değişmiş. Yeniden karşılaştır.");
+    }
+
+    // Ters yön: flash'taki yenileri kalıba yazar. Flash'a hiçbir şey yazılmaz.
+    public static void KalibiGuncelle(Kalip k, FlashKaynak f, List<Fark> isler, Ilerleme il)
+    {
+        Kayit.Yaz("KALIBI GUNCELLE " + isler.Count + " iş, " + f.Harf + " -> " + k.Yol);
+        AyniFlashMi(k, f);
+        string kay = f.Harf.TrimEnd('\\'), hed = k.Harf.TrimEnd('\\');
+        long top = 0; foreach (var i in isler) if (i.Tur != FarkTur.Silinmis) top += i.Boyut;
+        long bos = new DriveInfo(Path.GetPathRoot(k.Yol)).AvailableFreeSpace, ic, x, y;
+        if (bos < top + (100 << 20)) throw new MbsHata("Kalıbın durduğu diskte yer yok: " + Yaz.Boyut(top) + " gerekiyor, " + Yaz.Boyut(bos) + " boş.");
+        if (W.GetDiskFreeSpaceExW(k.Harf, out ic, out x, out y) && ic < top + (50 << 20)) throw new MbsHata("Kalıbın içinde bu kadar yer yok: " + Yaz.Boyut(top) + " gerekiyor, " + Yaz.Boyut(ic) + " boş.");
+        il.Toplam = top; il.Asama = "Değişenler kalıba yazılıyor";
+        foreach (var i in isler) if (i.Tur == FarkTur.Silinmis) { il.Bak(); Dosya.Sil(hed + "\\" + i.Yol); }
+        foreach (var i in isler)
+        {
+            if (i.Tur == FarkTur.Silinmis) continue;
+            UstKlasorler(i.Kaynak, hed);
+            if (!i.Kaynak.Klasor) { Dosya.Kopyala(kay + "\\" + i.Yol, hed + "\\" + i.Yol, i.Boyut, il); continue; }
+            var kl = new List<Dugum>(); var ds = new List<Dugum>(); i.Kaynak.SeciliKlasorler(kl); i.Kaynak.SeciliDosyalar(ds);
+            foreach (var d in kl) Dosya.KlasorYap(hed + "\\" + d.Yol);
+            foreach (var d in ds) Dosya.Kopyala(kay + "\\" + d.Yol, hed + "\\" + d.Yol, d.Boyut, il);
+            foreach (var d in kl) if (d.Oznitelik != 0) Dosya.Oznitelik(hed + "\\" + d.Yol, d.Oznitelik);
+        }
+        il.Asama = "Son veriler kalıba yazılıyor"; il.Dosya = "";
+        k.Bosalt();
+        Kayit.Yaz("KALIBI GUNCELLE bitti");
+    }
+    static void UstKlasorler(Dugum d, string hed)
+    {
+        var ust = new List<Dugum>();
+        for (var u = d.Ust; u != null && u.Ad != null; u = u.Ust) ust.Insert(0, u);
+        foreach (var u in ust)
+            if (!Dosya.Var(hed + "\\" + u.Yol)) { Dosya.KlasorYap(hed + "\\" + u.Yol); if (u.Oznitelik != 0) Dosya.Oznitelik(hed + "\\" + u.Yol, u.Oznitelik); }
     }
 
     static void Kalanlar(Dugum flash, Dugum kalip, List<Dugum> l)
@@ -581,11 +688,7 @@ static class Motor
     public static void Guncelle(Kalip k, FlashKaynak f, List<Fark> isler, Ilerleme il)
     {
         Kayit.Yaz("GUNCELLE " + isler.Count + " iş -> " + f.Harf);
-        if (!f.Disk.AyniMi(DiskBilgi.Al(f.Disk.No))) throw new MbsHata("Flash çıkarılmış ya da değişmiş. Listeden yeniden seç.");
-        // Aynı yuvaya başka flash takılmış olabilir
-        var simdi = FlashKaynak.Al(f.Disk);
-        string neden;
-        if (simdi.Harf != f.Harf || !Guncellenebilir(k, simdi, out neden) || simdi.Y.Imza != f.Y.Imza) throw new MbsHata("Flash değişmiş. Yeniden karşılaştır.");
+        AyniFlashMi(k, f);
         string kay = k.Harf.TrimEnd('\\'), hed = f.Harf.TrimEnd('\\');
         var liste = ListeOku(f.Harf);
         long top = 0, artis = 0;
@@ -604,10 +707,7 @@ static class Motor
         foreach (var i in isler)
         {
             if (i.Tur == FarkTur.Silinmis) continue;
-            var ust = new List<Dugum>();
-            for (var u = i.Kaynak.Ust; u != null && u.Ad != null; u = u.Ust) ust.Insert(0, u);
-            foreach (var u in ust)
-                if (!Dosya.Var(hed + "\\" + u.Yol)) { Dosya.KlasorYap(hed + "\\" + u.Yol); if (u.Oznitelik != 0) Dosya.Oznitelik(hed + "\\" + u.Yol, u.Oznitelik); }
+            UstKlasorler(i.Kaynak, hed);
             Dosya.Kopyala(kay + "\\" + i.Yol, hed + "\\" + i.Yol, i.Boyut, il);
             liste.Add(i.Yol);
             for (string s = i.Yol; s.Length > 0; s = s.Contains("\\") ? s.Substring(0, s.LastIndexOf('\\')) : "") liste.Remove("-" + s);

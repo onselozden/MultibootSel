@@ -92,6 +92,29 @@ static class Test
                     kal.Clear();
                     l = Motor.Karsilastir(k, ff, kal, har, new Ilerleme());
                     Bak(l.Count == 0 && kal.Count == 2, "ikinci karşılaştırmada fark yok");
+                    // --- iki yön: hangisi güncel? ---
+                    var ky2 = Motor.Kiyasla(k, ff, new Ilerleme());
+                    Bak(ky2.Ayni == false && !ky2.FlashaDogru && ky2.FlashYeni == 0 && ky2.KalipYeni == 0, "yalnız flash'ta yeni dosya: yön flash -> kalıp");
+                    Bak(ky2.KalibaYaz.Exists(delegate(Fark x) { return x.Yol == @"sources\benim2.txt" && x.Tikli; }) && ky2.KalibaYaz.Exists(delegate(Fark x) { return x.Yol == "SDI" && !x.Tikli; }), "bilinen klasördeki yeni dosya tikli, SDI tiksiz");
+                    File.WriteAllText(harf + @"boot\yeni.txt", "flash"); File.WriteAllText(harf + "Dosbil11PE.wim", "flashta yeni pe"); File.SetLastWriteTime(harf + "Dosbil11PE.wim", DateTime.Now.AddMinutes(5));
+                    File.WriteAllText(harf + @"sources\install11.wim", "w"); Directory.CreateDirectory(harf + @"sources\alt"); File.WriteAllText(harf + @"sources\alt\a.txt", "a"); File.WriteAllText(harf + @"sources\alt\install.esd", "b");
+                    ky2 = Motor.Kiyasla(k, ff, new Ilerleme());
+                    foreach (var x in ky2.KalibaYaz) Console.WriteLine("    " + (x.Tikli ? "[x] " : "[ ] ") + x.Yol + " | " + x.Not);
+                    Bak(!ky2.FlashaDogru && ky2.FlashYeni == 1, "flash daha güncel bulundu");
+                    var ters = ky2.FlashaYaz.Find(delegate(Fark x) { return x.Yol == "Dosbil11PE.wim"; });
+                    Bak(!ters.Tikli && ters.Eskitir, "eskiyi yeniye yazma tiksiz");
+                    var tik = ky2.KalibaYaz.FindAll(delegate(Fark x) { return x.Tikli; });
+                    Motor.KalibiGuncelle(k, ff, tik, new Ilerleme());
+                    Bak(File.ReadAllText(k.Harf + "Dosbil11PE.wim") == "flashta yeni pe" && File.Exists(k.Harf + @"boot\yeni.txt") && File.Exists(k.Harf + @"sources\benim2.txt") && File.Exists(k.Harf + @"sources\alt\a.txt")
+                        && !File.Exists(k.Harf + @"sources\alt\install.esd") && !File.Exists(k.Harf + @"sources\install11.wim") && !Directory.Exists(k.Harf + "SDI"), "kalıp flash'tan güncellendi, WIM ve SDI girmedi");
+                    ky2 = Motor.Kiyasla(k, ff, new Ilerleme());
+                    foreach (var x in ky2.KalibaYaz) Console.WriteLine("    " + (x.Tikli ? "[x] " : "[ ] ") + x.Yol + " | " + x.Not);
+                    Bak(ky2.Ayni, "ikinci karşılaştırma: ikisi de güncel");
+                    File.WriteAllText(k.Harf + "Dosbil11PE.wim", "kalıpta daha yeni"); File.SetLastWriteTime(k.Harf + "Dosbil11PE.wim", DateTime.Now.AddMinutes(9));
+                    ky2 = Motor.Kiyasla(k, ff, new Ilerleme());
+                    Bak(ky2.FlashaDogru && ky2.KalipYeni == 1 && ky2.FlashaYaz[0].Tikli, "kalıp daha güncel bulundu");
+                    foreach (var z in new[] { @"boot\yeni.txt", @"sources\benim2.txt", @"sources\alt" }) Dosya.Sil(k.Harf + z);
+                    Dosya.Kopyala(srcHarf + "Dosbil11PE.wim", k.Harf + "Dosbil11PE.wim", new FileInfo(srcHarf + "Dosbil11PE.wim").Length, new Ilerleme());
                     Dosya.Kopyala(srcHarf + "autounattend.xml", k.Harf + "autounattend.xml", 6, new Ilerleme());
                     Dosya.Kopyala(srcHarf + @"boot\boot.wim", k.Harf + @"boot\boot.wim", new FileInfo(srcHarf + @"boot\boot.wim").Length, new Ilerleme());
                     using (var fs = File.OpenRead(k.Harf + "bootmgr")) Bak(k.Kullanimda(), "açık dosya fark edildi");

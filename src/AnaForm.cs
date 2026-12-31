@@ -15,12 +15,12 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("MultibootSel")]
 [assembly: AssemblyCompany("Önsel Özden")]
 [assembly: AssemblyCopyright("Hazırlayan: Önsel Özden © 2026")]
-[assembly: AssemblyVersion("1.0.3.0")]
-[assembly: AssemblyFileVersion("1.0.3.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class Program
 {
-    public const string Surum = "1.0.3";
+    public const string Surum = "1.1";
     public static Mutex Tek;
     [STAThread]
     static void Main(string[] a)
@@ -142,7 +142,7 @@ class AnaForm : Form
     // 3 yükle
     Yazi yuAd, yuBilgi, yuUyari, yuDuzen; Dugme yuSec, yuCikar, yuBas; Liste yuListe;
     // 4 güncelle
-    Yazi guAd, guBilgi, guSay, guAlt, guB1, guB2; Dugme guSec, guFlash, guBas, guYenile; Liste guListe, guKalan;
+    Yazi guAd, guBilgi, guSay, guAlt, guB2, guDurum, guAcik; Dugme guSec, guFlash, guBas, guYenile, guYon1, guYon2; Liste guListe, guKalan;
     FlashKaynak guFl;
     // iş ekranı
     readonly Panel pIs = new Panel(); Yazi isBaslik, isAsama, isDosya, isHiz, isYuzde; Cubuk isCubuk; Dugme isIptal, isKayit;
@@ -173,7 +173,7 @@ class AnaForm : Form
         yan.SetBounds(0, 28, 210, 692);
         yan.Controls.Add(new PictureBox { Image = Logo.Al(), SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(16, 14), Size = new Size(44, 44) });
         yan.Controls.Add(new Yazi("MultibootSel", 12.5f, true, 0) { Location = new Point(66, 22), Size = new Size(140, 28) });
-        string[] ad = { "Kalıp al", "Kalıbı düzenle", "Flash'a yükle", "Flash'ı güncelle" };
+        string[] ad = { "Kalıp al", "Kalıbı düzenle", "Flash'a yükle", "Güncelle" };
         for (int i = 0; i < 4; i++)
         {
             int n = i;
@@ -721,83 +721,101 @@ class AnaForm : Form
     void SayfaGuncelle()
     {
         var p = sayfa[3];
-        Koy(p, new Yazi("Flash'ı güncelle", 16f, true, 0), 0, 0, 500, 34);
+        Koy(p, new Yazi("Güncelle", 16f, true, 0), 0, 0, 500, 34);
         var k = KartKoy(p, 44, 68);
-        guAd = Koy(k, new Yazi("", 11f, true, 0), 16, 11, 440, 24);
+        guAd = Koy(k, new Yazi("", 11f, true, 0), 16, 11, 470, 24);
         guBilgi = Koy(k, new Yazi("", 9.5f, false, 1), 16, 36, 470, 22);
         guSec = Koy(k, new Dugme("Kalıp seç", 1), GEN - 374, 14, 112, 40); guSec.Click += delegate { KalipSec(); };
         guFlash = Koy(k, new Dugme("Flash değiştir", 1), GEN - 254, 14, 132, 40);
         guFlash.Click += delegate { if (!mesgul) FlashMenu(guFlash, delegate(FlashKaynak f) { guFl = f; Karsilastir(); }); };
         guYenile = Koy(k, new Dugme("Yenile", 1), GEN - 114, 14, 98, 40); guYenile.Click += delegate { if (!mesgul) Karsilastir(); };
-        guB1 = Koy(p, new Yazi("Yazılacak dosyalar", 9.5f, false, 1), 2, 122, 700, 24);
-        guListe = Koy(p, new Liste(ListeTur.Tik, false) { Satir = 38 }, 0, 148, GEN, 248);
+        guDurum = Koy(p, new Yazi("", 12.5f, true, 0), 1, 122, 480, 28);
+        guAcik = Koy(p, new Yazi("", 9.5f, false, 1), 2, 150, 480, 22);
+        guYon1 = Koy(p, new Dugme("Kalıp → Flash", 1), GEN - 316, 126, 154, 40); guYon1.Click += delegate { YonSec(true); };
+        guYon2 = Koy(p, new Dugme("Flash → Kalıp", 1), GEN - 154, 126, 154, 40); guYon2.Click += delegate { YonSec(false); };
+        guListe = Koy(p, new Liste(ListeTur.Tik, false) { Satir = 38 }, 0, 180, GEN, 240);
         guListe.Degisti += delegate { GuYaz(); };
-        guB2 = Koy(p, new Yazi("Dokunulmayacaklar (flash'a sonradan attıkların)", 9.5f, false, 1), 2, 408, 700, 24);
-        guKalan = Koy(p, new Liste(ListeTur.Duz, false) { Satir = 34 }, 0, 434, GEN, 156);
-        guSay = Koy(p, new Yazi("", 16f, true, 0), 0, 600, 600, 32);
-        guAlt = Koy(p, new Yazi("Flash biçimlendirilmez", 9.5f, false, 1), 1, 634, 600, 24);
-        guBas = Koy(p, new Dugme("Güncelle", 0), GEN - 170, 606, 170, 50); guBas.Enabled = false;
+        guB2 = Koy(p, new Yazi("", 9.5f, false, 1), 2, 430, 700, 22);
+        guKalan = Koy(p, new Liste(ListeTur.Duz, false) { Satir = 34 }, 0, 454, GEN, 138);
+        guSay = Koy(p, new Yazi("", 16f, true, 0), 0, 602, 640, 32);
+        guAlt = Koy(p, new Yazi("", 9.5f, false, 1), 1, 636, 640, 24);
+        guBas = Koy(p, new Dugme("Güncelle", 0), GEN - 190, 606, 190, 50); guBas.Enabled = false;
         guBas.Click += delegate { GuBasla(); };
+        guYon1.Enabled = guYon2.Enabled = false;
     }
-    int karNo;
+    int karNo; Kiyas kiyas; bool flasha = true;
     void Karsilastir()
     {
         int no = ++karNo;
-        guListe.Yukle(null); guKalan.Yukle(null); guBas.Enabled = false; guSay.Text = ""; guKalan.BosMetin = "";
-        guListe.BosMetin = "";
+        kiyas = null; guListe.Yukle(null); guKalan.Yukle(null); guBas.Enabled = guYon1.Enabled = guYon2.Enabled = false; guYon1.Secik = guYon2.Secik = false;
+        guSay.Text = guAlt.Text = guB2.Text = guAcik.Text = ""; guKalan.BosMetin = guListe.BosMetin = ""; Durum(guDurum, "", 0);
         if (kalip == null) { Durum(guBilgi, aciliyor ? "Kalıp açılıyor…" : kalipYol == null ? "Önce kalıp seç" : "Kalıp kapalı", 1); return; }
         if (guFl == null) { Durum(guBilgi, "Takılı flash yok. Tak, kendiliğinden görünür.", 1); return; }
-        var k = kalip; var f = guFl; string neden;
+        var k = kalip; var f = guFl;
 #if !DEMO
-        if (!Motor.Guncellenebilir(k, f, out neden)) { Durum(guBilgi, FlashAdi(f) + ": " + neden, 2); guListe.BosMetin = "Bu flash güncellenemez. Önce \"Flash'a yükle\" ile hazırla."; guListe.Invalidate(); return; }
+        string neden;
+        if (!Motor.Guncellenebilir(k, f, out neden)) { Durum(guBilgi, FlashAdi(f) + ": " + neden, 2); guListe.BosMetin = "Bu flash kalıpla karşılaştırılamaz. Önce \"Flash'a yükle\" ile hazırla."; guListe.Invalidate(); return; }
 #endif
-        Durum(guBilgi, "→ " + FlashAdi(f) + " · karşılaştırılıyor…", 1); guListe.BosMetin = "Karşılaştırılıyor…"; guListe.Invalidate();
-        var kal = new List<Dugum>(); var har = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        Durum(guBilgi, FlashAdi(f) + " · " + Yaz.Boyut(f.Disk.Boyut), 1); Durum(guDurum, "Karşılaştırılıyor…", 1); guListe.BosMetin = "Karşılaştırılıyor…"; guListe.Invalidate();
         Arka(delegate
         {
 #if DEMO
-            return Demo.Farklar(kal);
+            return Demo.Kiyas();
 #else
-            return Motor.Karsilastir(k, f, kal, har, new Ilerleme());
+            return Motor.Kiyasla(k, f, new Ilerleme());
 #endif
-        }, delegate(List<Fark> l)
+        }, delegate(Kiyas s)
         {
             if (no != karNo) return;
-            Durum(guBilgi, "→ " + FlashAdi(f) + " · " + Yaz.Boyut(f.Disk.Boyut), 1);
-            var a = new Dugum { Klasor = true, Cocuklar = new List<Dugum>() };
-            foreach (var x in l)
-            {
-                bool cik = false; for (string s = x.Yol; s.Length > 0; s = s.Contains("\\") ? s.Substring(0, s.LastIndexOf('\\')) : "") if (har.Contains(s)) cik = true;
-                var d = new Dugum { Ad = x.Yol, Ust = a, Boyut = x.Boyut, Etiket = x, Secim = x.Tur == FarkTur.Silinmis || cik ? 0 : 2 };
-                if (cik) d.Not = "yüklerken çıkarmıştın";
-                else if (x.Tur == FarkTur.Yeni) { d.Not = "Yeni"; d.NotRenk = 2; }
-                else if (x.Tur == FarkTur.Silinmis) { d.Not = "Kalıptan silinmiş, tiklersen flash'tan da silinir"; d.NotRenk = 1; }
-                else if (x.FlashYeni) { d.Not = "Değişti (flash'taki daha yeni!)"; d.NotRenk = 1; }
-                else { d.Not = "Değişti"; d.NotRenk = 3; }
-                a.Cocuklar.Add(d);
-            }
-            guListe.BosMetin = "Flash güncel, yazılacak bir şey yok."; guListe.Yukle(a);
-            var b = new Dugum { Klasor = true, Cocuklar = new List<Dugum>() };
-            foreach (var x in kal) b.Cocuklar.Add(new Dugum { Ad = x.Yol, Ust = b, Boyut = x.Boyut, Not = "Yerinde kalır", NotRenk = 2 });
-            guKalan.BosMetin = "Flash'ta kalıp dışında bir şey yok"; guKalan.Yukle(b);
-            GuYaz();
-        }, delegate(string h) { if (no != karNo) return; Durum(guBilgi, h.Replace("\r\n", " "), 4); guListe.BosMetin = "Karşılaştırılamadı"; guListe.Invalidate(); });
+            kiyas = s; string a = null;
+            if (s.Ayni) { Durum(guDurum, "İkisi de güncel", 3); a = "Yazılacak bir fark yok."; }
+            else if (s.FlashYeni > 0 && s.KalipYeni > 0) { Durum(guDurum, "İkisinde de yeni dosyalar var", 2); a = "Flash'ta " + s.FlashYeni + ", kalıpta " + s.KalipYeni + " dosya daha yeni. Önce biri, sonra öbürü yazılır."; }
+            else if (s.FlashYeni > 0) { Durum(guDurum, "Flash daha güncel", 2); a = s.FlashYeni + " dosya flash'ta daha yeni. Kalıba yazılacak."; }
+            else if (s.KalipYeni > 0) { Durum(guDurum, "Kalıp daha güncel", 3); a = s.KalipYeni + " dosya kalıpta daha yeni. Flash'a yazılacak."; }
+            else if (s.FlashaDogru) { Durum(guDurum, "Flash'ta eksik dosyalar var", 3); a = "Kalıpta olup flash'ta olmayanlar yazılacak."; }
+            else { Durum(guDurum, "Flash'ta yeni dosyalar var", 2); a = "Kalıpta olmayan yeni dosyalar kalıba yazılacak."; }
+            guAcik.Text = a;
+            guYon1.Enabled = guYon2.Enabled = true;
+            YonSec(s.FlashaDogru);
+        }, delegate(string h) { if (no != karNo) return; Durum(guDurum, "Karşılaştırılamadı", 4); Durum(guBilgi, h.Replace("\r\n", " "), 4); guListe.BosMetin = "Karşılaştırılamadı"; guListe.Invalidate(); });
+    }
+    void YonSec(bool fl)
+    {
+        if (kiyas == null || mesgul) return;
+        flasha = fl; guYon1.Secik = fl; guYon2.Secik = !fl; guYon1.Tur = fl ? 0 : 1; guYon2.Tur = fl ? 1 : 0; guYon1.Invalidate(); guYon2.Invalidate();
+        var a = new Dugum { Klasor = true, Cocuklar = new List<Dugum>() };
+        foreach (var x in fl ? kiyas.FlashaYaz : kiyas.KalibaYaz)
+            a.Cocuklar.Add(new Dugum { Ad = x.Yol, Ust = a, Boyut = x.Boyut, Etiket = x, Secim = x.Tikli ? 2 : 0, Not = x.Not ?? "", NotRenk = x.Eskitir || x.Tur == FarkTur.Silinmis ? 1 : x.Tur == FarkTur.Degisti ? 3 : x.Tikli ? 2 : 0 });
+        guListe.BosMetin = fl ? "Kalıpta flash'a yazılacak bir şey yok." : "Flash'ta kalıba yazılacak bir şey yok."; guListe.Yukle(a);
+        var b = new Dugum { Klasor = true, Cocuklar = new List<Dugum>() };
+        if (fl) foreach (var x in kiyas.Kalanlar) b.Cocuklar.Add(new Dugum { Ad = x.Yol, Ust = b, Boyut = x.Boyut, Not = "Yerinde kalır", NotRenk = 2 });
+        // Kalıba yazarken alt liste gereksiz: üst liste büyür
+        guB2.Visible = guKalan.Visible = fl; guListe.Height = fl ? 240 : 412;
+        guB2.Text = "Dokunulmayacaklar (yalnız flash'ta olanlar)";
+        guKalan.BosMetin = "Flash'ta kalıp dışında bir şey yok"; guKalan.Yukle(b); guListe.Yenile();
+        guAlt.Text = fl ? "Flash biçimlendirilmez, kalıba dokunulmaz" : "Flash'a dokunulmaz, sadece okunur";
+        guBas.Text = fl ? "Flash'ı güncelle" : "Kalıbı güncelle"; guBas.Invalidate();
+        GuYaz();
     }
     List<Fark> GuSecili() { var l = new List<Fark>(); if (guListe.Kok != null) foreach (var c in guListe.Kok.Cocuklar) if (c.Secim == 2) l.Add((Fark)c.Etiket); return l; }
     void GuYaz()
     {
         int yaz = 0, sil = 0; long t = 0;
         foreach (var x in GuSecili()) if (x.Tur == FarkTur.Silinmis) sil++; else { yaz++; t += x.Boyut; }
-        guSay.Text = yaz + sil == 0 ? "" : (yaz > 0 ? yaz + " dosya, " + Yaz.Boyut(t) + " yazılacak" : "") + (yaz > 0 && sil > 0 ? " · " : "") + (sil > 0 ? sil + " dosya silinecek" : "");
+        guSay.Text = yaz + sil == 0 ? "" : (yaz > 0 ? yaz + " öğe, " + Yaz.Boyut(t) + (flasha ? " flash'a" : " kalıba") + " yazılacak" : "") + (yaz > 0 && sil > 0 ? " · " : "") + (sil > 0 ? sil + " dosya silinecek" : "");
         guBas.Enabled = yaz + sil > 0;
     }
     void GuBasla()
     {
         var l = GuSecili(); if (l.Count == 0 || kalip == null || mesgul) return;
-        int sil = 0; foreach (var x in l) if (x.Tur == FarkTur.Silinmis) sil++;
-        if (sil > 0 && !Soru.Sor(this, sil + " dosya flash'tan silinecek", "Kalıptan silinmiş ve senin tiklediğin dosyalar flash'tan da silinecek.", "Devam et", true)) return;
+        bool fl = flasha; string yer = fl ? "flash" : "kalıp";
+        var es = new List<string>(); var si = new List<string>();
+        foreach (var x in l) { if (x.Eskitir) es.Add(x.Yol + "   (" + x.Not + ")"); if (x.Tur == FarkTur.Silinmis) si.Add(x.Yol); }
+        if (es.Count > 0 && !Soru.Sor(this, "Yeni dosyanın üstüne eskisi yazılacak", Kisalt(es) + "\r\n\r\nBunların " + (fl ? "flash'taki" : "kalıptaki") + " hali daha yeni. Yine de eskisiyle değiştirilsin mi?", "Eskisini yaz", true)) return;
+        if (si.Count > 0 && !Soru.Sor(this, si.Count + " dosya " + (fl ? "flash'tan" : "kalıptan") + " silinecek", Kisalt(si), "Devam et", true)) return;
         var k = kalip; var f = guFl;
-        Is("Flash güncelleniyor", delegate(Ilerleme i) { Motor.Guncelle(k, f, l, i); return "Flash güncellendi (" + f.Harf.Substring(0, 2) + ")\r\n" + l.Count + " dosya işlendi."; }, Karsilastir);
+        if (fl) Is("Flash güncelleniyor", delegate(Ilerleme i) { Motor.Guncelle(k, f, l, i); return "Flash güncellendi (" + f.Harf.Substring(0, 2) + ")\r\n" + l.Count + " öğe işlendi."; }, Karsilastir);
+        else Is("Kalıp güncelleniyor", delegate(Ilerleme i) { Motor.KalibiGuncelle(k, f, l, i); return "Kalıp güncellendi: " + Path.GetFileName(k.Yol) + "\r\n" + l.Count + " öğe işlendi."; }, delegate { DuYenile(); Karsilastir(); });
     }
 
     // ---------- iş ekranı ----------
@@ -887,6 +905,7 @@ class AnaForm : Form
     }
 
 #if DEMO
+    public void DemoYon() { YonSec(true); }
     public void DemoSayfa(int n) { kalipYol = @"E:\MultibootGuncel\Multiboot 7.3.vhdx"; Sayfa(n); }
 #endif
 }
