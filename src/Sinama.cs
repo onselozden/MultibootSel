@@ -157,7 +157,7 @@ static class Sinama
         a.Append("-name \"MultibootSel Test\" -L " + T(s).Replace(",,", ",") + " -machine q35 -m " + BellekMb());
         a.Append(" -smp " + Math.Max(1, Math.Min(4, Environment.ProcessorCount / 2)));
         a.Append(hizli ? " -accel whpx -cpu host" : " -accel tcg,thread=multi -cpu Westmere");
-        a.Append(" -rtc base=localtime -vga std -display sdl -nic none -monitor none -serial none -parallel none -boot menu=off");
+        a.Append(" -rtc base=localtime -vga std -display gtk -nic none -monitor none -serial none -parallel none -boot menu=off");
         if (uefi) a.Append(" -drive if=pflash,format=raw,readonly=on,file=" + T(Path.Combine(s, "edk2-x86_64-code.fd")) + " -drive if=pflash,format=raw,snapshot=on,file=" + T(Path.Combine(s, "edk2-i386-vars.fd")));
         a.Append(" -device qemu-xhci -device usb-tablet");
         a.Append(" -drive if=none,id=d,snapshot=on,format=" + (vhdx ? "vhdx" : "raw") + ",file=" + T(disk));
