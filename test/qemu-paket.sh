@@ -2,7 +2,7 @@
 # MSYS2'nin resmi QEMU paketinden yalnız gereken dosyaları toplar: $1 hedef klasör
 set -e
 P=mingw-w64-ucrt-x86_64
-pacman -S --noconfirm --needed $P-qemu $P-ntldd $P-binutils >/dev/null 2>&1
+pacman -S --noconfirm --needed $P-qemu $P-ncurses $P-binutils >/dev/null 2>&1
 pacman -Q $P-qemu
 K=/ucrt64; H=$1; rm -rf $H; mkdir -p $H/share
 cp $K/bin/qemu-system-x86_64.exe $H/
