@@ -1,0 +1,2 @@
+QEMU (GPL-2.0), MSYS2 paketi: mingw-w64-ucrt-x86_64-qemu 11.1.4-1
+https://www.qemu.org  Kaynak kod: https://github.com/msys2/MINGW-packages/tree/master/mingw-w64-qemu ve https://download.qemu.org
