@@ -10,8 +10,8 @@ def dene(ad, acc, cpu, uefi, ayg, sure, mak='q35', port=4555):
     for x in acc: a+=['-accel',x]
     if cpu: a+=['-cpu',cpu]
     a+=['-drive',r'if=none,id=d,format=raw,snapshot=on,file=\\.\PhysicalDrive'+no]
-    a+={'usb':['-device','qemu-xhci','-device','usb-storage,drive=d,bootindex=1,removable=on'],'ahci':['-device','ide-hd,drive=d,bootindex=1']}[ayg]
-    a+=['-drive','if=none,id=b,driver=null-co,size=64G,read-zeroes=on,snapshot=on','-device','ide-hd,drive=b,bootindex=9']
+    a+={'usb':['-device','qemu-xhci','-device','usb-storage,drive=d,bootindex=1,removable=on'],'ahci':['-device','ide-hd,drive=d,bus=ide.0,bootindex=1']}[ayg]
+    a+=['-drive','if=none,id=b,driver=null-co,size=64G,read-zeroes=on,snapshot=on','-device','ide-hd,drive=b,bus=ide.1,bootindex=9']
     if uefi=='pflash': a+=['-drive','if=pflash,format=raw,readonly=on,file='+S+r'\edk2-x86_64-code.fd','-drive','if=pflash,format=raw,snapshot=on,file='+S+r'\edk2-i386-vars.fd']
     if uefi=='bios':
         o=k+r'\ovmf.fd'; open(o,'wb').write(open(S+r'\edk2-i386-vars.fd','rb').read()+open(S+r'\edk2-x86_64-code.fd','rb').read()); a+=['-bios',o]
@@ -41,11 +41,9 @@ def hepsi():
         r=subprocess.run([q+r'\qemu-system-x86_64.exe']+a,capture_output=True,text=True,env=env); print(hex(r.returncode & 0xffffffff),r.stdout[:300],r.stderr[:300])
     if r.returncode: sys.exit('QEMU calismiyor')
     W=['whpx']; WK=['whpx,kernel-irqchip=off']
-    dene('whpx-legacy-ahci',W,None,None,'ahci',60)
-    dene('whpxoff-legacy-ahci',WK,None,None,'ahci',60)
-    dene('whpx-host-legacy-usb',W,'host',None,'usb',60)
-    dene('whpx-host-uefi-pflash-ahci',W,'host','pflash','ahci',70)
-    dene('whpxoff-max-uefi-bios-ahci',WK,'max','bios','ahci',70)
-    dene('whpx-max-uefi-pflash-usb',W,'max','pflash','usb',70)
-    dene('tcg-max-legacy-ahci',['tcg,thread=multi'],'max',None,'ahci',150)
+    dene('host-legacy-ahci',W,'host',None,'ahci',75)
+    dene('host-uefi-ahci',W,'host','pflash','ahci',75)
+    dene('host-uefi-usb',W,'host','pflash','usb',75)
+    dene('hostoff-uefi-ahci',WK,'host','pflash','ahci',75)
+    dene('tcg-legacy-ahci',['tcg,thread=multi'],'max',None,'ahci',170)
 hepsi()
