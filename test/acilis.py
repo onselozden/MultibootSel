@@ -21,7 +21,7 @@ if sys.argv[1] == 'qemu':
         if os.path.exists(f): i = Image.open(f); print(m, i.size); bas(m, i, 800, 500)
 else:
     d = os.path.join(os.environ['APPDATA'], 'MultibootSel'); os.makedirs(d, exist_ok=True)
-    open(os.path.join(d, 'ayar.txt'), 'w', encoding='utf8').write('kurmasor=1.2 deneme\nkalip=' + [os.path.join(k, x) for x in os.listdir(k) if 'Kal' in x and x.endswith('.vhdx')][0] + '\n')
+    open(os.path.join(d, 'ayar.txt'), 'w', encoding='utf8').write('kurmasor=1.2\nkalip=' + [os.path.join(k, x) for x in os.listdir(k) if 'Kal' in x and x.endswith('.vhdx')][0] + '\n')
     p = subprocess.Popen([sys.argv[2] if len(sys.argv) > 2 else 'MultibootSel.exe']); time.sleep(12)
     import ctypes; u = ctypes.windll.user32
     h = u.FindWindowW(None, 'MultibootSel'); r = (ctypes.c_long * 4)(); u.SetForegroundWindow(h); u.GetWindowRect(h, r); print('pencere', h, list(r))

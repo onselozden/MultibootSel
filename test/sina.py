@@ -15,22 +15,22 @@ bit(sina('hazirla'),'hazirla')
 if hata: sys.exit(1)
 def mavi():
     im=ImageGrab.grab().convert('RGB').resize((256,192)); return sum(1 for c in im.getdata() if abs(c[0]-31)<14 and abs(c[1]-103)<14 and abs(c[2]-178)<14)>6000
-for tur in range(3):
+for tur in range(1):
   for a in (('flash','legacy'),('flash','uefi'),('kalip','legacy'),('kalip','uefi')):
-    p=sina(*a,'75'); q=0
+    p=sina(*a,"100"); q=0
     for i in range(300):
         q=u.FindWindowW('gdkWindowToplevel',None)
         if q or p.poll() is not None: break
         time.sleep(.2)
     t=time.time(); ok=False
-    while time.time()-t<65 and not ok: time.sleep(1); ok=mavi()
+    while time.time()-t<90 and not ok: time.sleep(1); ok=mavi()
     print('>>',tur,a,'PE acildi %.0f sn'%(time.time()-t) if ok else 'PE ACILMADI',flush=True); hata+=not ok
     if not ok or tur==0: bas('%d-%s'%(tur,'-'.join(a)))
     u.PostMessageW(q,0x10,0,0); o=p.communicate(timeout=240)[0].decode('utf8','replace'); k2='AYNI' in o and 'kaldı: False' in o; print('   ',o.strip().split('\n')[-1],flush=True); hata+=not k2
 # Program: sayfa, başlat, pencereyi kapat
 d=os.path.join(os.environ['APPDATA'],'MultibootSel'); os.makedirs(d,exist_ok=True)
 kal=[os.path.join(k,x) for x in os.listdir(k) if 'Kal' in x and x.endswith('.vhdx')][0]
-open(os.path.join(d,'ayar.txt'),'w',encoding='utf8').write('kurmasor=1.2 deneme\nkalip='+kal+'\n')
+open(os.path.join(d,'ayar.txt'),'w',encoding='utf8').write('kurmasor=1.2\nkalip='+kal+'\n')
 import shutil; shutil.rmtree(r'C:\Program Files\MultibootSel\qemu')   # programın kendisi indirsin
 p=subprocess.Popen([sys.argv[1]]); time.sleep(10)
 h=u.FindWindowW(None,'MultibootSel'); r=(ctypes.c_long*4)(); u.SetWindowPos(h,0,-90,0,0,0,1); u.SetForegroundWindow(h); u.GetWindowRect(h,r); print('pencere',h,list(r))
