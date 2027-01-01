@@ -20,7 +20,9 @@ static class Sina
             bool v = a[0] == "kalip"; string once = v ? OzD(kal) : Oz(d);
             if (!v) foreach (var b in Birim.Hepsi(d.No)) b.Bosalt();
             var il = new Ilerleme(); new Thread(delegate() { Thread.Sleep(int.Parse(a[2]) * 1000); il.Iptal = true; }) { IsBackground = true }.Start();
-            var bas = DateTime.UtcNow; Sinama.Calistir(Sinama.Arg(v ? kal : d.Yol, v, a[1] == "uefi", a.Length < 4, true), il);
+            var bas = DateTime.UtcNow; string ar = Sinama.Arg(v ? kal : d.Yol, v, a[1] == "uefi", a.Length < 4 || a[3] != "yavas", true), dg = Environment.GetEnvironmentVariable("MBS_DEGIS");
+            if (!string.IsNullOrEmpty(dg)) foreach (var x in dg.Split('|')) { var y = x.Split('>'); ar = ar.Replace(y[0], y[1]); }
+            Sinama.Calistir(ar, il);
             double sn = (DateTime.UtcNow - bas).TotalSeconds; string sonra = v ? OzD(kal) : Oz(d);
             Console.WriteLine("çalıştı " + sn.ToString("0") + " sn, özet " + once + " / " + sonra + (once == sonra ? "  AYNI" : "  DEĞİŞTİ") + ", geçici kaldı: " + Directory.Exists(Sinama.Kok + "-gecici"));
             return once == sonra && sn >= int.Parse(a[2]) - 1 && !Directory.Exists(Sinama.Kok + "-gecici") ? 0 : 1;
