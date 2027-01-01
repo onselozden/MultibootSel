@@ -1,0 +1,17 @@
+name: Sina
+on:
+  push:
+    branches: [test-et]
+jobs:
+  sina:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          Get-FileHash gecici\*.exe | Format-List
+          ./test/peflash.ps1
+          python -m pip install --quiet pillow
+          Copy-Item gecici\Sina.exe .
+          python -X utf8 test/sina.py gecici\MultibootSel.exe; exit $LASTEXITCODE

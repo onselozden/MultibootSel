@@ -16,8 +16,8 @@ enum HizDurum { Acik, Kapali, BiosKapali, Bekliyor }
 static class Sinama
 {
     public const string Adres = "https://raw.githubusercontent.com/onselozden/MultibootSel/qemu/qemu.zip";
-    public const string Ozet = "@OZET@"; // qemu.zip SHA-256
-    public const long ZipBoyu = 43000000;
+    public const string Ozet = "dab43712bbd512cc0659da70c763a4796f11243a3527ff1cdfd95309a8a20151"; // qemu.zip SHA-256
+    public const long ZipBoyu = 44988856;
     // Program yönetici yetkisiyle çalıştırdığı için yalnız yöneticinin yazabildiği yerde durur
     public static string Kok = Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "MultibootSel"), "qemu");
     static string Exe { get { return Path.Combine(Kok, "qemu-system-x86_64.exe"); } }
@@ -138,13 +138,25 @@ static class Sinama
     }
     static string T(string y) { return "\"" + y.Replace(",", ",,") + "\""; }
 
+    static string Gecici { get { return Kok + "-gecici"; } }
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern byte CreateSymbolicLinkW(string bag, string hedef, uint tur);
+    // QEMU dosya adındaki Türkçe harfleri her Windows'ta tanımaz: öyleyse düz adlı bir bağ üzerinden açılır
+    static string DuzAd(string y)
+    {
+        try { if (Directory.Exists(Gecici)) Directory.Delete(Gecici, true); } catch (Exception) { }
+        bool duz = true; foreach (char c in y) if (c > 126) duz = false; if (duz) return y;
+        Directory.CreateDirectory(Gecici); string b = Path.Combine(Gecici, "kalip.vhdx");
+        if (CreateSymbolicLinkW(b, y, 0) == 0) throw new MbsHata("Kalıbın adındaki Türkçe harfler yüzünden test açılamadı. Kalıp dosyasının adını sade yap.\r\n" + W.Mesaj(Marshal.GetLastWin32Error()));
+        return b;
+    }
+
     // disk: \\.\PhysicalDriveN ya da .vhdx yolu
     public static string Arg(string disk, bool vhdx, bool uefi, bool hizli, bool bosDisk)
     {
-        string s = Path.Combine(Kok, "share"); var a = new StringBuilder();
+        if (vhdx) disk = DuzAd(disk); string s = Path.Combine(Kok, "share"); var a = new StringBuilder();
         a.Append("-name \"MultibootSel Test\" -L " + T(s).Replace(",,", ",") + " -machine q35 -m " + BellekMb());
         a.Append(" -smp " + Math.Max(1, Math.Min(4, Environment.ProcessorCount / 2)));
-        a.Append(hizli ? " -accel whpx -cpu host" : " -accel tcg,thread=multi -cpu max");
+        a.Append(hizli ? " -accel whpx -cpu host" : " -accel tcg,thread=multi -cpu Westmere");
         a.Append(" -rtc base=localtime -vga std -display sdl -nic none -monitor none -serial none -parallel none -boot menu=off");
         if (uefi) a.Append(" -drive if=pflash,format=raw,readonly=on,file=" + T(Path.Combine(s, "edk2-x86_64-code.fd")) + " -drive if=pflash,format=raw,snapshot=on,file=" + T(Path.Combine(s, "edk2-i386-vars.fd")));
         a.Append(" -device qemu-xhci -device usb-tablet");
@@ -158,9 +170,7 @@ static class Sinama
     // Pencere kapanana kadar bekler. Açılamazsa MbsHata.
     public static void Calistir(string arg, Ilerleme il)
     {
-        string gecici = Path.Combine(Path.GetTempPath(), "MultibootSel-test");
-        try { if (Directory.Exists(gecici)) Directory.Delete(gecici, true); } catch (Exception) { }
-        Directory.CreateDirectory(gecici);
+        string gecici = Gecici; Directory.CreateDirectory(gecici);
         Kayit.Yaz("Test: " + arg);
         var p = new Process(); var hata = new StringBuilder();
         p.StartInfo = new ProcessStartInfo(Exe, arg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true, WorkingDirectory = Kok };
