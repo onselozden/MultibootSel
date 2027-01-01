@@ -39,6 +39,7 @@ def dene(ad, acc, cpu, uefi, ayg, sure, mak='q35', port=4555):
 def hepsi():
     for a in (['--version'],['-accel','help'],['-cpu','help']):
         r=subprocess.run([q+r'\qemu-system-x86_64.exe']+a,capture_output=True,text=True,env=env); print(hex(r.returncode & 0xffffffff),r.stdout[:300],r.stderr[:300])
+    if r.returncode: sys.exit('QEMU calismiyor')
     W=['whpx']; WK=['whpx,kernel-irqchip=off']
     dene('whpx-legacy-ahci',W,None,None,'ahci',60)
     dene('whpxoff-legacy-ahci',WK,None,None,'ahci',60)
