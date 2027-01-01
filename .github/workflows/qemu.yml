@@ -13,19 +13,14 @@ jobs:
       - name: Paket
         shell: msys2 {0}
         run: bash test/qemu-paket.sh "$(cygpath -u "$GITHUB_WORKSPACE")/qemu"
+      - name: PE flash
+        shell: pwsh
+        run: ./test/peflash.ps1
       - name: Dene
         shell: pwsh
         run: |
-          Get-WindowsOptionalFeature -Online | Where-Object FeatureName -match 'Hyper|VirtualMachine' | ForEach-Object { "$($_.FeatureName) $($_.State)" }
-          (Get-CimInstance Win32_ComputerSystem).HypervisorPresent
-          $env:PATH="C:\Windows\System32;C:\Windows"
-          .\qemu\qemu-system-x86_64.exe --version
-          .\qemu\qemu-system-x86_64.exe -accel help
-          .\qemu\qemu-system-x86_64.exe -display help
-          & C:\Windows\System32\cmd.exe /c "(ping -n 6 127.0.0.1 >nul & echo info status& echo quit) | qemu\qemu-system-x86_64.exe -L qemu\share -accel whpx -display none -monitor stdio 2>&1"
-          exit 0
+          python -m pip install --quiet pillow
+          python -X utf8 test/hiz.py
       - name: Zip
         shell: pwsh
         run: 7z a -mx9 qemu.zip ./qemu | Select -Last 5; (Get-Item qemu.zip).Length; (Get-FileHash qemu.zip).Hash
-      - uses: actions/upload-artifact@v4
-        with: { name: qemu, path: qemu.zip, retention-days: 7, compression-level: 0 }
