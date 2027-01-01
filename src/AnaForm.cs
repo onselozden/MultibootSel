@@ -15,12 +15,12 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("MultibootSel")]
 [assembly: AssemblyCompany("Önsel Özden")]
 [assembly: AssemblyCopyright("Hazırlayan: Önsel Özden © 2026")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 static class Program
 {
-    public const string Surum = "1.1";
+    public const string Surum = "1.2";
     public static Mutex Tek;
     [STAThread]
     static void Main(string[] a)
@@ -115,7 +115,7 @@ static class Kurulum
     {
         if (!Soru.Sor(null, "MultibootSel kaldırılsın mı?", "Kalıp dosyalarına dokunulmaz.", "Kaldır", true)) return;
         try { File.Delete(Masa); File.Delete(Menu); Registry.LocalMachine.DeleteSubKeyTree(ANAHTAR, false); } catch (Exception e) { Kayit.Yaz("Kaldırma: " + e.Message); }
-        Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del /q \"" + Exe + "\" & rmdir \"" + Yer + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
+        Process.Start(new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del /q \"" + Exe + "\" & rmdir /s /q \"" + Sinama.Kok + "\" & rmdir \"" + Yer + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
     }
 }
 
@@ -125,8 +125,8 @@ class AnaForm : Form
     readonly MenuStrip menu = new MenuStrip();
     ToolStripMenuItem miBeyaz, miSiyah;
     readonly Panel yan = new Panel(), icerik = new Panel();
-    readonly Panel[] sayfa = new Panel[4];
-    readonly Dugme[] sek = new Dugme[4];
+    readonly Panel[] sayfa = new Panel[5];
+    readonly Dugme[] sek = new Dugme[5];
     int acikSayfa = -1;
     readonly object diskKilit = new object();
     bool mesgul, kapaniyor;
@@ -144,6 +144,8 @@ class AnaForm : Form
     // 4 güncelle
     Yazi guAd, guBilgi, guSay, guAlt, guB2, guDurum, guAcik; Dugme guSec, guFlash, guBas, guYenile, guYon1, guYon2; Liste guListe, guKalan;
     FlashKaynak guFl;
+    // 5 test
+    Yazi teHiz, teHizAlt, teAlt; Dugme teHizAc, teUefi, teLegacy, teSec, teBas; Liste teListe; Anahtar teHizli, teBos; HizDurum hizDurum = HizDurum.Kapali; bool uefi = true; string iptalSoru;
     // iş ekranı
     readonly Panel pIs = new Panel(); Yazi isBaslik, isAsama, isDosya, isHiz, isYuzde; Cubuk isCubuk; Dugme isIptal, isKayit;
     Ilerleme il; DateTime isBas; long sonYap; double hiz; int isNo;
@@ -173,8 +175,8 @@ class AnaForm : Form
         yan.SetBounds(0, 28, 210, 692);
         yan.Controls.Add(new PictureBox { Image = Logo.Al(), SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(16, 14), Size = new Size(44, 44) });
         yan.Controls.Add(new Yazi("MultibootSel", 12.5f, true, 0) { Location = new Point(66, 22), Size = new Size(140, 28) });
-        string[] ad = { "Kalıp al", "Kalıbı düzenle", "Flash'a yükle", "Güncelle" };
-        for (int i = 0; i < 4; i++)
+        string[] ad = { "Kalıp al", "Kalıbı düzenle", "Flash'a yükle", "Güncelle", "Test et" };
+        for (int i = 0; i < 5; i++)
         {
             int n = i;
             sek[i] = new Dugme(ad[i], 2) { Location = new Point(12, 84 + i * 54), Size = new Size(186, 46) };
@@ -185,7 +187,7 @@ class AnaForm : Form
         }
         yan.Controls.Add(new Yazi("Önsel", 10f, true, 1) { Location = new Point(18, 652), Size = new Size(120, 24) });
         Controls.Add(yan);
-        SayfaAl(); SayfaDuzenle(); SayfaYukle(); SayfaGuncelle(); IsEkrani();
+        SayfaAl(); SayfaDuzenle(); SayfaYukle(); SayfaGuncelle(); SayfaTest(); IsEkrani();
         Controls.Add(menu);
         kalipYol = Ayar.Al("kalip", null);
         if (kalipYol != null && !File.Exists(kalipYol)) kalipYol = null;
@@ -269,7 +271,7 @@ class AnaForm : Form
             var eski = alFlash; alFlash = Ayni(l, alFlash);
             if (alFlash == null) alFlash = l.Find(delegate(FlashKaynak f) { return f.Sorun == null; }) ?? (l.Count > 0 ? l[0] : null);
             if (alAgac == null || eski == null || alFlash == null || !eski.Disk.AyniMi(alFlash.Disk) || eski.Harf != alFlash.Harf) AlTara(); else AlYaz();
-            YuDoldur();
+            YuDoldur(); TeDoldur();
             var g = Ayni(l, guFl); bool deg = (g == null) != (guFl == null) || g == null;
             guFl = g ?? l.Find(delegate(FlashKaynak f) { return f.Sorun == null; });
             if (deg && acikSayfa == 3) Karsilastir();
@@ -284,9 +286,10 @@ class AnaForm : Form
     void Sayfa(int n)
     {
         acikSayfa = n;
-        for (int i = 0; i < 4; i++) { sek[i].Secik = i == n; sek[i].Invalidate(); sayfa[i].Visible = i == n; }
+        for (int i = 0; i < 5; i++) { sek[i].Secik = i == n; sek[i].Invalidate(); sayfa[i].Visible = i == n; }
         KalipYaz();
-        if (n >= 2 && kalip == null && kalipYol != null) KalipAc();
+        if ((n == 2 || n == 3) && kalip == null && kalipYol != null) KalipAc();
+        else if (n == 4) { TeDoldur(); TeHizBak(); }
         else if (n == 3) Karsilastir();
         else if (n == 2) YuDoldur();
     }
@@ -400,7 +403,7 @@ class AnaForm : Form
     static string Kisalt(List<string> l) { return l.Count <= 8 ? string.Join("\r\n", l.ToArray()) : string.Join("\r\n", l.GetRange(0, 8).ToArray()) + "\r\n… ve " + (l.Count - 8) + " tane daha"; }
 
     // ---------- kalıp dosyası ----------
-    void KalipSecildi(string yol) { kalipYol = yol; Ayar.Koy("kalip", yol); KalipYaz(); }
+    void KalipSecildi(string yol) { kalipYol = yol; Ayar.Koy("kalip", yol); KalipYaz(); TeDoldur(); }
     void KalipSec()
     {
         if (mesgul) return;
@@ -410,7 +413,7 @@ class AnaForm : Form
             if (d.ShowDialog(this) != DialogResult.OK) return;
             if (!KalipKapat(true)) return;
             KalipSecildi(d.FileName);
-            KalipAc();
+            if (acikSayfa != 4) KalipAc();
         }
     }
     bool aciliyor;
@@ -818,6 +821,95 @@ class AnaForm : Form
         else Is("Kalıp güncelleniyor", delegate(Ilerleme i) { Motor.KalibiGuncelle(k, f, l, i); return "Kalıp güncellendi: " + Path.GetFileName(k.Yol) + "\r\n" + l.Count + " öğe işlendi."; }, delegate { DuYenile(); Karsilastir(); });
     }
 
+    // ---------- 5: test et ----------
+    void SayfaTest()
+    {
+        var p = sayfa[4];
+        Koy(p, new Yazi("Test et", 16f, true, 0), 0, 0, 500, 34);
+        var k = KartKoy(p, 44, 68);
+        teHiz = Koy(k, new Yazi("Hızlandırma denetleniyor…", 11f, true, 0), 16, 11, 620, 24);
+        teHizAlt = Koy(k, new Yazi("", 9.5f, false, 1), 16, 36, 620, 22);
+        teHizAc = Koy(k, new Dugme("Hızlandırmayı aç", 0), GEN - 196, 14, 180, 40); teHizAc.Visible = false; teHizAc.Click += delegate { TeHizAc(); };
+        Koy(p, new Yazi("Hangisi açılsın? Kalıp ya da takılı flash, ikisine de yazılmaz.", 9.5f, false, 1), 2, 128, 600, 24);
+        teSec = Koy(p, new Dugme("Kalıp seç", 1), GEN - 124, 118, 124, 36); teSec.Click += delegate { KalipSec(); };
+        teListe = Koy(p, new Liste(ListeTur.Radyo, false) { Satir = 56 }, 0, 162, GEN, 236);
+        teListe.Degisti += delegate { teBas.Enabled = TeSecili() != null; };
+        Koy(p, new Yazi("Açılış türü", 9.5f, false, 1), 2, 418, 200, 24);
+        teUefi = Koy(p, new Dugme("UEFI", 0), 0, 444, 140, 42); teUefi.Click += delegate { TeTur(true); };
+        teLegacy = Koy(p, new Dugme("Legacy", 1), 150, 444, 140, 42); teLegacy.Click += delegate { TeTur(false); };
+        teHizli = Koy(p, new Anahtar("Hızlandırma"), 340, 420, 400, 30); teHizli.Checked = Ayar.Al("testhizli", "1") == "1";
+        teHizli.CheckedChanged += delegate { Ayar.Koy("testhizli", teHizli.Checked ? "1" : "0"); };
+        teBos = Koy(p, new Anahtar("Boş 64 GB sanal disk tak (kurulum ekranı için)"), 340, 456, 460, 30); teBos.Checked = Ayar.Al("testbos", "1") == "1";
+        teBos.CheckedChanged += delegate { Ayar.Koy("testbos", teBos.Checked ? "1" : "0"); };
+        teAlt = Koy(p, new Yazi("Test sırasında yazılanlar pencere kapanınca silinir.\r\nBu bilgisayarın kendi diskleri içeride görünmez.", 9.5f, false, 1), 1, 608, 620, 48);
+        teBas = Koy(p, new Dugme("Testi başlat", 0), GEN - 180, 606, 180, 50); teBas.Enabled = false; teBas.Click += delegate { TeBasla(); };
+        TeTur(Ayar.Al("testuefi", "1") == "1");
+    }
+    void TeTur(bool u) { uefi = u; Ayar.Koy("testuefi", u ? "1" : "0"); teUefi.Tur = u ? 0 : 1; teLegacy.Tur = u ? 1 : 0; teUefi.Invalidate(); teLegacy.Invalidate(); }
+    object TeSecili() { if (teListe.Kok != null) foreach (var c in teListe.Kok.Cocuklar) if (c.Secim == 2) return c.Etiket; return null; }
+    void TeDoldur()
+    {
+        var eski = TeSecili(); var k = new Dugum { Klasor = true, Cocuklar = new List<Dugum>() };
+        if (kalipYol != null)
+        {
+            long b = 0; try { b = new FileInfo(kalipYol).Length; } catch (Exception) { }
+            k.Cocuklar.Add(new Dugum { Ad = "Kalıp   ·   " + Path.GetFileName(kalipYol), Ust = k, Secim = eski is string ? 2 : 0, Etiket = kalipYol, Sag = Yaz.Boyut(b) });
+        }
+        foreach (var f in flashlar)
+        {
+            var ef = eski as FlashKaynak;
+            k.Cocuklar.Add(new Dugum { Ad = "Flash " + FlashAdi(f) + (string.IsNullOrEmpty(f.Etiket) ? "" : "   ·   " + f.Disk.Ad), Ust = k, Secim = ef != null && f.Disk.AyniMi(ef.Disk) ? 2 : 0, Etiket = f, Sag = Yaz.Boyut(f.Disk.Boyut), Kapali = f.Disk.Sektor != 512, Not = f.Disk.Sektor != 512 ? "desteklenmiyor" : "", NotRenk = 1 });
+        }
+        if (k.Cocuklar.Count > 0 && !k.Cocuklar.Exists(delegate(Dugum d) { return d.Secim == 2; }) && !k.Cocuklar[0].Kapali) k.Cocuklar[0].Secim = 2;
+        teListe.BosMetin = "Kalıp seç ya da flash'ını tak."; teListe.Yukle(k); teBas.Enabled = TeSecili() != null;
+    }
+    void TeHizBak()
+    {
+#if DEMO
+        TeHizYaz(HizDurum.Acik);
+#else
+        ThreadPool.QueueUserWorkItem(delegate { HizDurum h = HizDurum.Kapali; try { h = Sinama.Hiz(); } catch (Exception e) { Kayit.Yaz("Hızlandırma: " + e.Message); } try { BeginInvoke((Action)delegate { TeHizYaz(h); }); } catch (InvalidOperationException) { } });
+#endif
+    }
+    void TeHizYaz(HizDurum h)
+    {
+        hizDurum = h; teHizAc.Visible = h == HizDurum.Kapali; teHizli.Enabled = h == HizDurum.Acik;
+        if (h == HizDurum.Acik) { Durum(teHiz, "Hızlandırma açık", 3); Durum(teHizAlt, "Sanal bilgisayar gerçek işlemciyi kullanır.", 1); }
+        else if (h == HizDurum.BiosKapali) { Durum(teHiz, "Sanallaştırma BIOS'ta kapalı", 2); Durum(teHizAlt, "BIOS'tan Intel VT-x ya da AMD SVM'yi aç. Açmadan test çok yavaş olur.", 1); }
+        else if (h == HizDurum.Bekliyor) { Durum(teHiz, "Hızlandırma için yeniden başlat", 2); Durum(teHizAlt, "Özellik açık ama henüz çalışmıyor.", 1); }
+        else { Durum(teHiz, "Hızlandırma kapalı", 2); Durum(teHizAlt, "Açmadan test çok yavaş olur. Bir kez yeniden başlatmak gerekir.", 1); }
+    }
+    void TeHizAc()
+    {
+        if (mesgul || !Soru.Sor(this, "Hızlandırma açılsın mı?", "Windows'un \"Windows Hipervizör Platformu\" özelliği açılır ve bilgisayarı yeniden başlatman gerekir.\r\n\r\nBu bilgisayarda VMware ya da VirtualBox kullanıyorsan eski sürümleri bundan sonra yavaşlayabilir ya da açılmayabilir.", "Aç", false)) return;
+        iptalSoru = null;
+        Is("Hızlandırma açılıyor", delegate(Ilerleme i) { Sinama.HizAc(i); return null; }, delegate
+        {
+            if (!Soru.Sor(this, "Yeniden başlatılsın mı?", "Hızlandırma, bilgisayar yeniden başlayınca çalışır. Açık işlerin varsa önce kaydet.", "Yeniden başlat", "Sonra", true)) return;
+            if (!KalipKapat(true)) return;
+            try { Process.Start(new ProcessStartInfo("shutdown.exe", "/r /t 5") { UseShellExecute = false, CreateNoWindow = true }); } catch (Exception e) { Soru.Bilgi(this, "Olmadı", e.Message); }
+        });
+    }
+    void TeBasla()
+    {
+        var s = TeSecili(); if (s == null || mesgul) return;
+        bool hizli = hizDurum == HizDurum.Acik && teHizli.Checked, u = uefi, bos = teBos.Checked; var f = s as FlashKaynak; string yol = s as string;
+        if (!hizli && !Soru.Sor(this, "Hızlandırma olmadan açılsın mı?", "Menü açılır ama PE ve Windows kurulum ekranı çok yavaş gelir, bazıları hiç açılmayabilir.", "Yine de aç", false)) return;
+        if (yol != null) { if (!File.Exists(yol)) { Soru.Bilgi(this, "Kalıp bulunamadı", yol); return; } if (!KalipKapat(true)) return; } // kalıp Windows'ta takılıyken okunamaz
+        iptalSoru = "Sanal bilgisayar kapatılır. Kalıp ve flash olduğu gibi kalır.";
+        Is("Test", delegate(Ilerleme i)
+        {
+            if (!Sinama.Hazir) { Sinama.Getir(Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "qemu.zip"), i); i.Toplam = 0; }
+            if (f != null)
+            {
+                if (!f.Disk.AyniMi(DiskBilgi.Al(f.Disk.No))) throw new MbsHata("Flash çıkarılmış ya da değişmiş. Yeniden seç.");
+                foreach (var b in Birim.Hepsi(f.Disk.No)) b.Bosalt();
+            }
+            Sinama.Calistir(Sinama.Arg(f != null ? f.Disk.Yol : yol, f == null, u, hizli, bos), i);
+            return null;
+        }, null);
+    }
+
     // ---------- iş ekranı ----------
     void IsEkrani()
     {
@@ -831,8 +923,8 @@ class AnaForm : Form
         isIptal = Koy(pIs, new Dugme("İptal", 1), 0, 410, 150, 46);
         isIptal.Click += delegate
         {
-            if (!mesgul) { pIs.Visible = false; for (int i = 0; i < 4; i++) sek[i].Enabled = true; Sayfa(acikSayfa); FlashlariYenile(); return; }
-            if (Soru.Sor(this, "İptal edilsin mi?", "Yarım kalan iş kullanılamaz.", "İptal et", "Devam etsin", true) && mesgul) { il.Iptal = true; isIptal.Enabled = false; }
+            if (!mesgul) { pIs.Visible = false; for (int i = 0; i < 5; i++) sek[i].Enabled = true; Sayfa(acikSayfa); FlashlariYenile(); return; }
+            if (Soru.Sor(this, "İptal edilsin mi?", iptalSoru ?? "Yarım kalan iş kullanılamaz.", "İptal et", "Devam etsin", true) && mesgul) { il.Iptal = true; isIptal.Enabled = false; }
         };
         isKayit = Koy(pIs, new Dugme("Kayıt dosyası", 1), 162, 410, 150, 46); isKayit.Click += delegate { KayitAc(); };
         Controls.Add(pIs);
@@ -842,8 +934,9 @@ class AnaForm : Form
     // Uzun işler. sonuc null dönerse ekran kendiliğinden kapanır.
     void Is(string baslik, Func<Ilerleme, string> isi, Action tamam)
     {
+        if (baslik != "Test") iptalSoru = null;
         mesgul = true; il = new Ilerleme(); int no = ++isNo; isBas = DateTime.UtcNow; sonYap = 0; hiz = 0;
-        for (int i = 0; i < 4; i++) { sek[i].Enabled = false; sayfa[i].Visible = false; }
+        for (int i = 0; i < 5; i++) { sek[i].Enabled = false; sayfa[i].Visible = false; }
         Durum(isBaslik, baslik, 0); isAsama.Text = "Hazırlanıyor"; isDosya.Text = isHiz.Text = isYuzde.Text = ""; isCubuk.Deger = 0; isCubuk.Visible = true;
         isIptal.Text = "İptal"; isIptal.Tur = 1; isIptal.Enabled = true; isKayit.Visible = false; pIs.Visible = true; pIs.BringToFront();
         zaman.Start();
@@ -864,7 +957,8 @@ class AnaForm : Form
         long y = Interlocked.Read(ref il.Yapilan), t = il.Toplam;
         double anlik = (y - sonYap) / 0.25; sonYap = y;
         hiz = hiz == 0 ? anlik : hiz * 0.94 + anlik * 0.06;
-        if (t > 0)
+        if (t <= 0) { isCubuk.Deger = 0; isYuzde.Text = isHiz.Text = ""; }
+        else
         {
             isCubuk.Deger = (double)y / t; isYuzde.Text = "%" + Math.Min(100, y * 100 / t);
             string k = "";
@@ -878,7 +972,7 @@ class AnaForm : Form
         isDosya.Text = isHiz.Text = isYuzde.Text = ""; isCubuk.Visible = false; isIptal.Enabled = true; isIptal.Text = "Tamam"; isIptal.Tur = 0; isIptal.Invalidate();
         if (h == null && s == null) { isIptal.PerformClick(); if (tamam != null) tamam(); return; }
         if (h == null) { Durum(isBaslik, "Bitti", 3); isAsama.Text = s; }
-        else if (h is IptalHata) { Durum(isBaslik, "İptal edildi", 2); isAsama.Text = "Flash'a yükleme sırasında iptal ettiysen flash yarım kaldı, yeniden yüklemen gerekir."; }
+        else if (h is IptalHata) { Durum(isBaslik, "İptal edildi", 2); isAsama.Text = iptalSoru != null ? "" : "Flash'a yükleme sırasında iptal ettiysen flash yarım kaldı, yeniden yüklemen gerekir."; }
         else { Durum(isBaslik, "Olmadı", 4); isAsama.Text = h.Message; isKayit.Visible = true; }
         isIptal.Focus();
         if (tamam != null && h == null) { int n = isNo; EventHandler g = null; g = delegate { isIptal.Click -= g; if (n == isNo) tamam(); }; isIptal.Click += g; }
