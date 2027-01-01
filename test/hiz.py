@@ -41,9 +41,6 @@ def hepsi():
         r=subprocess.run([q+r'\qemu-system-x86_64.exe']+a,capture_output=True,text=True,env=env); print(hex(r.returncode & 0xffffffff),r.stdout[:300],r.stderr[:300])
     if r.returncode: sys.exit('QEMU calismiyor')
     W=['whpx']; WK=['whpx,kernel-irqchip=off']
-    dene('host-legacy-ahci',W,'host',None,'ahci',75)
-    dene('host-uefi-ahci',W,'host','pflash','ahci',75)
-    dene('host-uefi-usb',W,'host','pflash','usb',75)
-    dene('hostoff-uefi-ahci',WK,'host','pflash','ahci',75)
-    dene('tcg-legacy-ahci',['tcg,thread=multi'],'max',None,'ahci',170)
+    dene('tcg-westmere',['tcg,thread=multi'],'Westmere',None,'usb',110)
+    dene('tcg-skylake',['tcg,thread=multi'],'Skylake-Client,-xsavec,-xsaves',None,'usb',110)
 hepsi()
